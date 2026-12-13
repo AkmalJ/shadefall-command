@@ -15,7 +15,8 @@ forecast, watch enemy intents, and climb 3 acts to the Eclipse Throne.
 ## How to play
 
 - **Enter** — begin the campaign, then enter each battle from the map.
-- **Click a unit** — blue tiles are its move range, red foes are in strike range.
+- **Click a unit** — cyan corner ticks mark its move range, red corner
+  brackets mark foes in strike range, violet cells are the moving shade.
 - **1–4** — pick an ability. The forecast panel shows exact damage, crit,
   cover, high ground, counter, and whether the target falls.
 - **Enter** — unleash the selected ability. **Space** — end turn.

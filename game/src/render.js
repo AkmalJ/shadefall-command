@@ -1058,15 +1058,34 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
     c.beginPath();c.arc(15.5,-22,3.2,0,7);c.fillStyle='#ffd97a';c.fill();
     c.strokeStyle='#ffd97a';c.lineWidth=1.6;c.strokeRect(-26,-30,52,30);}
   else if(terrain==='hill'||terrain==='spire'){
-    c.beginPath();c.moveTo(-36,3);c.lineTo(-12,-16);c.lineTo(0,-32);
-    c.lineTo(16,-14);c.lineTo(36,3);c.closePath();
-    c.fillStyle=terrain==='spire'?'#a87e3e':'#6e9e4e';c.fill();
-    c.beginPath();c.moveTo(0,-32);c.lineTo(16,-14);c.lineTo(36,3);
-    c.lineTo(0,3);c.closePath();c.fillStyle='rgba(255,240,200,.28)';c.fill();
-    c.beginPath();c.moveTo(-36,3);c.lineTo(-12,-16);c.lineTo(0,-32);
-    c.lineTo(0,3);c.closePath();c.fillStyle='rgba(16,40,20,.30)';c.fill();
-    c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=1.6;
-    c.beginPath();c.moveTo(-20,-6);c.lineTo(0,-20);c.lineTo(20,-6);c.stroke();
+    // V13: rounded grassy dome with rocky strata, never a tent peak.
+    c.beginPath();c.moveTo(-38,3);
+    c.quadraticCurveTo(-34,-13,-18,-21);
+    c.quadraticCurveTo(-6,-28,4,-27);
+    c.quadraticCurveTo(24,-25,32,-13);
+    c.quadraticCurveTo(38,-5,38,3);c.closePath();
+    const hg=c.createLinearGradient(-38,-28,38,3);
+    if(terrain==='spire'){hg.addColorStop(0,'#c99a4e');hg.addColorStop(.55,'#a87e3e');hg.addColorStop(1,'#6e5226');}
+    else{hg.addColorStop(0,'#8fbf62');hg.addColorStop(.55,'#6e9e4e');hg.addColorStop(1,'#42662e');}
+    c.fillStyle=hg;c.fill();
+    c.strokeStyle='rgba(24,44,20,.55)';c.lineWidth=1.6;c.stroke();
+    // lit crest + shaded foot, one light from the eclipse at right
+    c.beginPath();c.ellipse(6,-24,20,5.4,-.08,Math.PI,0);
+    c.fillStyle='rgba(255,246,205,.5)';c.fill();
+    c.beginPath();c.ellipse(-14,-3,24,5,.06,0,Math.PI);
+    c.fillStyle='rgba(16,40,20,.32)';c.fill();
+    // exposed rock strata bands across the dome face
+    c.strokeStyle='rgba(90,84,110,.75)';c.lineWidth=2.6;c.lineCap='round';
+    for(const[wy,x0,x1]of[[-9,-30,26],[-16,-22,18]]){
+      c.beginPath();c.moveTo(x0,wy+4);
+      c.quadraticCurveTo(0,wy-4,x1,wy+4);c.stroke();}
+    c.strokeStyle='rgba(255,246,220,.35)';c.lineWidth=1.2;
+    c.beginPath();c.moveTo(-30,-4);c.quadraticCurveTo(0,-12,26,-4);c.stroke();
+    // grass tufts on the crest so it reads as ground, not cloth
+    c.strokeStyle='#3f7a34';c.lineWidth=1.8;
+    for(const[tx,ty]of[[-18,-22],[-4,-26],[12,-24],[24,-16]]){
+      for(let k=-1;k<2;k++){c.beginPath();c.moveTo(tx,ty);
+        c.quadraticCurveTo(tx+k*3,ty-5,tx+k*5,ty-8);c.stroke();}}
     // contour bands + worn switchback path + scattered rocks
     c.strokeStyle='rgba(20,50,24,.4)';
     for(const[wy,ww]of[[-8,26],[-16,17],[-23,10]]){
@@ -1522,6 +1541,30 @@ export function drawBattle(c,G,t){
       inShade(gx,gy,st.sunPhase),hl);
     else isoTile(c,cx,cy,TW,TH,st.terrain[gy][gx],
       inShade(gx,gy,st.sunPhase),hl,BOARD==='calm'||BOARD==='wide'?'calm':'vivid');}
+  // V13 range language readable in a still: cyan corner ticks + centre
+  // dot on every reachable tile, red corner brackets on strike tiles.
+  if(square){
+    for(const key of moves.keys()){
+      const[gx,gy]=key.split(',').map(Number);
+      const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
+      const lf=TER_LIFT[st.terrain[gy][gx]]??3,top=cy-ch/2-lf;
+      c.strokeStyle='rgba(140,240,255,.95)';c.lineWidth=2.6;c.lineCap='round';
+      for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){
+        const px=cx+sx*(cw/2-5),py=top+ch/2+sy*(ch/2-5);
+        c.beginPath();c.moveTo(px-sx*9,py);c.lineTo(px,py);
+        c.lineTo(px,py-sy*7);c.stroke();}
+      c.fillStyle='rgba(190,250,255,.9)';
+      c.beginPath();c.arc(cx,top+ch/2,2.6,0,7);c.fill();}
+    for(const key of atk){
+      const[gx,gy]=key.split(',').map(Number);
+      if(!st.units.some(u=>u.alive&&u.side==='enemy'&&u.x===gx&&u.y===gy))continue;
+      const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
+      const lf=TER_LIFT[st.terrain[gy][gx]]??3,top=cy-ch/2-lf;
+      c.strokeStyle='rgba(255,92,92,.98)';c.lineWidth=3;c.lineCap='round';
+      for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){
+        const px=cx+sx*(cw/2-3),py=top+ch/2+sy*(ch/2-3);
+        c.beginPath();c.moveTo(px-sx*13,py);c.lineTo(px,py);
+        c.lineTo(px,py-sy*10);c.stroke();}}}
   // eclipse beam: pulsing violet-magenta diagonal band (x+y in shade
   // range), clipped inside the field so it never spills onto scenery.
   const gp=(gx,gy)=>{const u=(gx+.5)/GW,v=(gy+.5)/GH;
@@ -1643,10 +1686,14 @@ export function drawBattle(c,G,t){
       panel(c,ix,hpY-7,54,24,'#7a1f3a','#ff9a8a');
       txt(c,`▲${u.intent.dmg}${u.intent.shade?'◆':''}${u.intent.kill?'☠':''}`,
         ix+27,hpY+5,13.5,'#ffffff','center','900','Verdana,sans-serif');}
-    if(isSel){txt(c,'▼ YOU',cx,hpY-15,13,'#ffd97a','center','900',
-      'Verdana,sans-serif');}
-    if(isTgt){txt(c,'TARGET ▼',cx,hpY-15,12,'#ff9a8a','center','900',
-      'Verdana,sans-serif');}}
+    // V13: YOU/TARGET on dark plaques so the callouts survive any
+    // tile colour underneath in a still screenshot.
+    if(isSel||isTgt){
+      const label=isSel?'▼ YOU':'TARGET ▼',pw=isSel?62:82;
+      panel(c,cx-pw/2,hpY-30,pw,21,isSel?'#4a3208':'#5e1226',
+        isSel?'#ffd97a':'#ff9a8a');
+      txt(c,label,cx,hpY-19.5,12.5,isSel?'#ffe9ad':'#ffd3da','center',
+        '900','Verdana,sans-serif');}}
   terrainLegend(c,G);
   bottomStrip(c,G,t);
   specStrip(c);
