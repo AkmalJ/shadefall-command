@@ -95,10 +95,10 @@ cv.addEventListener('pointerdown',e=>{
   if(G.scene==='draft'){G.draft.forEach((cls,i)=>{
     if(mx>190+i*310&&mx<470+i*310&&my>158&&my<588)recruit(i);});return;}
   if(G.scene!=='battle'||G.animating)return;
-  if(mx>958&&mx<1192&&my>632&&my<684){endTurn(G.battle);AudioSys.sfx('endturn');afterAction();return;}
-  // ability cards
-  if(G.selected&&my>560&&my<686){const i=Math.floor((mx-232)/158);
-    if(i>=0&&i<4&&mx<232+i*158+146){
+  if(mx>1012&&mx<1232&&my>648&&my<678){endTurn(G.battle);AudioSys.sfx('endturn');afterAction();return;}
+  // ability cards (bottom strip zone 344..950 x 572..672)
+  if(G.selected&&my>572&&my<672){const i=Math.floor((mx-344)/154);
+    if(i>=0&&i<4&&mx<344+i*154+142){
       G.ability=ABILITIES.filter(a=>a.cls===G.selected.cls)[i];
       AudioSys.sfx('select');updatePlan();return;}}
   const tile=tileAt(mx,my);if(!tile)return;
@@ -148,9 +148,11 @@ function stage(shot){
   // compose mid-board clash inside the shade band (sunPhase 8: x+y in 7..9)
   st.sunPhase=8;st.round=3;
   const P=st.units.filter(u=>u.side==='player'),E=st.units.filter(u=>u.side==='enemy');
-  const ppos=[[2,3],[1,1],[2,6],[0,4],[4,4]];
+  // screen-spread staging: every unit centre >=74px from its neighbour,
+  // back row low enough that sprites/HP clear the banner zone (bottom 96)
+  const ppos=[[3,5],[1,3],[0,6],[0,4],[4,4]];
   P.forEach((u,i)=>{u.x=ppos[i][0];u.y=ppos[i][1];u.hp=Math.round(u.maxHp*(.72+i*.05));});
-  const epos=[[6,3],[8,0],[9,4],[7,5],[6,7],[9,2],[9,6]];
+  const epos=[[5,4],[7,2],[8,0],[9,4],[7,5],[9,6],[9,2]];
   E.forEach((u,i)=>{u.x=epos[i][0];u.y=epos[i][1];u.hp=Math.round(u.maxHp*.8);});
   G.selected=P[4]; // rogue in shade at 4,4 (x+y=8)
   G.ability=ABILITIES.find(a=>a.cls==='rogue'&&a.tier===3);
