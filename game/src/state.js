@@ -23,12 +23,25 @@ export function genTerrain(rng){
     t[y].push((x<2||x>GW-3)?'plain':pool[Math.floor(rng()*pool.length)]);}}
   return t;
 }
+// School synergy is real: 2+ of one school in the squad grants that
+// school's units +1 ATK and +1 DEF in battle (3+ grants +2/+1).
+export function schoolSynergy(squad){
+  const counts={};
+  for(const id of squad){const cls=CLASSES.find(c=>c.id===id);
+    if(cls)counts[cls.school]=(counts[cls.school]||0)+1;}
+  const out={};
+  for(const[school,n]of Object.entries(counts))
+    if(n>=2)out[school]={n,atk:n>=3?2:1,def:1};
+  return out;}
 export function newBattle(seed=7,battleIdx=0,squad=null,relicIds=[]){
   const rng=mulberry(seed*7919+battleIdx*131);
   const terrain=genTerrain(rng);
   const party=squad||['knight','ranger','pyro','cleric','rogue'];
   const units=[];
   party.forEach((c,i)=>units.push(makeUnit(c,'player',1,1+i,Math.min(3,Math.floor(battleIdx/6)))));
+  const syn=schoolSynergy(party);
+  for(const u of units){const cls=CLASSES.find(c=>c.id===u.cls);
+    const s=cls&&syn[cls.school];if(s){u.atk+=s.atk;u.def+=s.def;}}
   // relics actually apply: each owned relic buffs the whole squad
   for(const id of relicIds){const r=RELICS.find(x=>x.id===id);if(!r)continue;
     for(const u of units){if(r.stat==='hp'){u.maxHp+=r.amt*3;u.hp+=r.amt*3;}

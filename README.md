@@ -8,9 +8,9 @@
 12 bosses, 24 battles, 96 relics, 16 terrains.**
 
 A turn-based tactics campaign fought under a sliding eclipse. Every round the
-shadow band moves across the isometric grid; any unit standing in shade deals
-double damage with 50% crit. Plan the shadow, read the exact forecast, watch
-enemy intents, and climb 3 acts to the Eclipse Throne.
+shadow band moves across the rectangular tactics grid; any unit standing in
+shade deals double damage with 50% crit. Plan the shadow, read the exact
+forecast, watch enemy intents, and climb 3 acts to the Eclipse Throne.
 
 ## How to play
 
@@ -26,6 +26,8 @@ enemy intents, and climb 3 acts to the Eclipse Throne.
 - 24 classes × 4 ranks = 96 unit forms, 4 abilities each (96), 6 schools.
 - Individual initiative turn order, enemy AI that hunts shade and high ground,
   intent badges with exact incoming damage, boss phase II below half HP.
+- School synergy: 2+ of one school grants +1 ATK/+1 DEF squad-wide (3+ grants
+  +2 ATK), previewed on every recruit card with the win relic.
 - 16 terrains (forest cover, hill high ground, fort, water, ruin, ember burn,
   shrine heal, thornfield, crystal spire, ashen mire, moon bridge, lava flow,
   frozen lake, moon grove, sun spire), poison+burn,

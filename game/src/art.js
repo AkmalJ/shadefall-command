@@ -3,7 +3,7 @@ export const W=1280,H=720;
 export function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
   c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 export function panel(c,x,y,w,h,fill='#2a3568',trim='#ffd97a'){
-  c.save();c.shadowColor='rgba(10,6,40,.6)';c.shadowBlur=3;c.shadowOffsetY=3;
+  c.save();c.shadowColor='rgba(10,6,40,.6)';c.shadowBlur=0;c.shadowOffsetY=2;
   const base=['#1a2038','#161c30','#141a2e','#1d2438'].includes(fill)?'#2f3a78':fill;
   const g=c.createLinearGradient(x,y,x,y+h);
   g.addColorStop(0,base);g.addColorStop(.55,base);g.addColorStop(1,'#232c58');
@@ -93,15 +93,15 @@ export function grain(c){
   for(let i=0;i<260;i++){c.fillStyle=i%2?'#fff':'#000';
     c.fillRect((i*389)%W,(i*613)%H,2,2);}
   c.restore();}
-const TER_HUE={plain:96,forest:130,hill:64,fort:210,water:200,ruin:28,ember:14,shrine:48,thorn:110,crystal:190,ash:20,bridge:250,lava:8,ice:198,grove:140,spire:44};
+export const TER_HUE={plain:96,forest:130,hill:64,fort:210,water:200,ruin:28,ember:14,shrine:48,thorn:110,crystal:190,ash:20,bridge:250,lava:8,ice:198,grove:140,spire:44};
 const _tileCache={};
-export function isoTile(c,cx,cy,tw,th,terrain,shade,highlight){
-  const key=[terrain,shade?1:0,highlight||''].join('|');
+export function isoTile(c,cx,cy,tw,th,terrain,shade,highlight,palette='vivid'){
+  const key=[terrain,shade?1:0,highlight||'',palette,tw,th].join('|');
   if(!_tileCache[key]){const off=document.createElement('canvas');
     off.width=tw+8;off.height=th+64;const oc=off.getContext('2d');
-    _isoTileRaw(oc,tw/2+4,44,tw,th,terrain,shade,highlight);_tileCache[key]=off;}
+    _isoTileRaw(oc,tw/2+4,44,tw,th,terrain,shade,highlight,palette);_tileCache[key]=off;}
   c.drawImage(_tileCache[key],cx-tw/2-4,cy-44);}
-function _isoTileRaw(c,cx,cy,tw,th,terrain,shade,highlight){
+function _isoTileRaw(c,cx,cy,tw,th,terrain,shade,highlight,palette='vivid'){
   const hue=TER_HUE[terrain]??96;
   const lift=terrain==='hill'?16:terrain==='fort'?11:terrain==='spire'?20:terrain==='ruin'?8:0;
   const top=cy-lift;
@@ -116,9 +116,16 @@ function _isoTileRaw(c,cx,cy,tw,th,terrain,shade,highlight){
   c.beginPath();c.moveTo(cx,top-th/2);c.lineTo(cx+tw/2,top);c.lineTo(cx,top+th/2);
   c.lineTo(cx-tw/2,top);c.closePath();
   const g=c.createLinearGradient(cx-tw/2,top-th/2,cx+tw/2,top+th/2);
-  g.addColorStop(0,`hsl(${hue} 84% ${shade?46:66}%)`);
-  g.addColorStop(.55,`hsl(${hue} 78% ${shade?38:56}%)`);
-  g.addColorStop(1,`hsl(${hue} 72% ${shade?30:46}%)`);
+  if(palette==='calm'){ // one meadow family: terrain reads by props, not rainbow tiles
+    const base=terrain==='water'||terrain==='ice'?202:terrain==='fort'||terrain==='ruin'?222:
+      terrain==='ember'||terrain==='lava'||terrain==='ash'?26:104;
+    g.addColorStop(0,`hsl(${base} 46% ${shade?40:58}%)`);
+    g.addColorStop(.55,`hsl(${base} 42% ${shade?34:50}%)`);
+    g.addColorStop(1,`hsl(${base} 40% ${shade?28:42}%)`);}
+  else{
+    g.addColorStop(0,`hsl(${hue} 84% ${shade?46:66}%)`);
+    g.addColorStop(.55,`hsl(${hue} 78% ${shade?38:56}%)`);
+    g.addColorStop(1,`hsl(${hue} 72% ${shade?30:46}%)`);}
   c.fillStyle=g;c.fill();
   if(shade){c.fillStyle='rgba(109,40,217,.64)';c.fill();
     c.fillStyle='rgba(216,180,254,.22)';
