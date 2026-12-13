@@ -2,17 +2,48 @@
 export const W=1280,H=720;
 export function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
   c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+const _panelCache={};
 export function panel(c,x,y,w,h,fill='#2a3568',trim='#ffd97a'){
-  c.save();c.shadowColor='rgba(10,6,40,.6)';c.shadowBlur=0;c.shadowOffsetY=2;
+  const key=[x,y,w,h,fill,trim].join('|');
+  if(!_panelCache[key]){const off=document.createElement('canvas');
+    off.width=w+24;off.height=h+24;
+    const oc=off.getContext('2d');oc.translate(-x+12,-y+12);
+    _panelRaw(oc,x,y,w,h,fill,trim);_panelCache[key]=off;}
+  c.drawImage(_panelCache[key],x-12,y-12);}
+function _panelRaw(c,x,y,w,h,fill='#2a3568',trim='#ffd97a'){
+  c.save();c.shadowColor='rgba(6,4,28,.75)';c.shadowBlur=9;c.shadowOffsetY=4;
   const base=['#1a2038','#161c30','#141a2e','#1d2438'].includes(fill)?'#2f3a78':fill;
-  const g=c.createLinearGradient(x,y,x,y+h);
-  g.addColorStop(0,base);g.addColorStop(.55,base);g.addColorStop(1,'#232c58');
-  rr(c,x,y,w,h,10);c.fillStyle=g;c.fill();c.shadowBlur=0;c.shadowOffsetY=0;
-  c.strokeStyle=trim;c.lineWidth=2.2;c.stroke();
-  rr(c,x+3,y+3,w-6,h-6,8);c.strokeStyle='rgba(255,240,200,.45)';c.lineWidth=1;c.stroke();
+  // extruded slab: dark underside peeking below/right of the face
+  rr(c,x+2,y+4,w,h,10);c.fillStyle='rgba(10,8,32,.9)';c.fill();
+  c.shadowBlur=0;c.shadowOffsetY=0;
+  const g=c.createLinearGradient(x,y,x+w*.35,y+h);
+  g.addColorStop(0,base);g.addColorStop(.55,base);g.addColorStop(1,'#1c2450');
+  rr(c,x,y,w,h,10);c.fillStyle=g;c.fill();
+  // hammered-metal / carved-stone texture, deterministic per panel
+  c.save();rr(c,x,y,w,h,10);c.clip();
+  let seed=(x*73856093)^(y*19349663)^(w*83492791);
+  const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<Math.min(240,w*h/420);i++){
+    const tx=x+rnd()*w,ty=y+rnd()*h;
+    c.fillStyle=rnd()<.5?'rgba(255,244,214,.07)':'rgba(6,6,24,.13)';
+    c.beginPath();c.ellipse(tx,ty,2+rnd()*7,1+rnd()*2.4,rnd()*.8-.4,0,7);c.fill();}
+  c.strokeStyle='rgba(255,244,214,.05)';c.lineWidth=1;
+  for(let i=0;i<w/46;i++){c.beginPath();c.moveTo(x+8+i*46,y+4);
+    c.lineTo(x+2+i*46,y+h-4);c.stroke();}
   const sheen=c.createLinearGradient(x,y,x,y+h*0.45);
-  sheen.addColorStop(0,'rgba(255,255,255,.24)');sheen.addColorStop(1,'rgba(255,255,255,0)');
+  sheen.addColorStop(0,'rgba(255,255,255,.26)');sheen.addColorStop(1,'rgba(255,255,255,0)');
   rr(c,x+2,y+2,w-4,h*0.4,8);c.fillStyle=sheen;c.fill();
+  // bevel: lit top/left edges, shaded bottom/right (one light, upper right)
+  c.strokeStyle='rgba(255,246,220,.65)';c.lineWidth=2;
+  c.beginPath();c.moveTo(x+8,y+h-3);c.lineTo(x+3,y+8);
+  c.quadraticCurveTo(x+3,y+3,x+10,y+2);c.lineTo(x+w-10,y+2);c.stroke();
+  c.strokeStyle='rgba(5,5,20,.55)';
+  c.beginPath();c.moveTo(x+w-3,y+8);c.lineTo(x+w-3,y+h-8);
+  c.quadraticCurveTo(x+w-3,y+h-3,x+w-10,y+h-2);
+  c.lineTo(x+10,y+h-2);c.stroke();
+  c.restore();
+  rr(c,x,y,w,h,10);c.strokeStyle=trim;c.lineWidth=2.2;c.stroke();
+  rr(c,x+3,y+3,w-6,h-6,8);c.strokeStyle='rgba(255,240,200,.45)';c.lineWidth=1;c.stroke();
   for(const[cx,cy]of[[x+9,y+9],[x+w-9,y+9],[x+9,y+h-9],[x+w-9,y+h-9]]){
     c.beginPath();c.arc(cx,cy,3,0,7);c.fillStyle=trim;c.fill();
     c.beginPath();c.arc(cx-1,cy-1,1.2,0,7);c.fillStyle='#fff3d0';c.fill();}
@@ -207,6 +238,11 @@ export function drawUnit(c,u,x,y,s=1,t=0,opts={}){
     _drawUnitRaw(oc,{...u,uid:3},110,224,1.6,0,{flash:opts.flash});
     _spriteCache[key]=off;}
   const bob=Math.sin(t*2.6+u.uid*1.7)*2.2;
+  // cast shadow thrown down-left by the eclipse sun (upper right)
+  c.save();c.beginPath();c.ellipse(x-13*s,y+8*s,34*s,9*s,-.16,0,7);
+  c.fillStyle='rgba(10,14,20,.42)';c.fill();
+  c.beginPath();c.ellipse(x-7*s,y+6*s,26*s,7.5*s,-.12,0,7);
+  c.fillStyle='rgba(10,14,20,.4)';c.fill();c.restore();
   // side ground glow so units pop off the bright board
   c.save();c.beginPath();c.ellipse(x,y+5,30*s,10*s,0,0,7);
   c.fillStyle=u.side==='player'?'rgba(45,225,200,.4)':'rgba(255,70,110,.42)';c.fill();
@@ -247,6 +283,21 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.fillStyle='#2c2438';c.fillRect(-13,-16,10,16);c.fillRect(4,-16,10,16);
   c.fillStyle='#171221';c.fillRect(-15,-4,14,5);c.fillRect(3,-4,14,5);
   body(u.boss?62:50,u.boss?66:56,light);
+  // armor plate seams + hammered texture + gold rim light on the lit side
+  c.save();c.beginPath();c.moveTo(-25,0);c.quadraticCurveTo(-25,-42,-14,-56);
+  c.lineTo(14,-56);c.quadraticCurveTo(25,-42,25,0);c.closePath();c.clip();
+  c.strokeStyle='rgba(10,8,24,.4)';c.lineWidth=1.7;
+  for(const py of[-14,-28,-42]){c.beginPath();c.moveTo(-26,py);
+    c.quadraticCurveTo(0,py+6,26,py);c.stroke();}
+  c.beginPath();c.moveTo(0,-56);c.lineTo(0,-6);c.stroke();
+  for(let i=0;i<26;i++){const tx=-22+((i*37)%44),ty=-6-((i*23)%46);
+    c.fillStyle=i%2?'rgba(255,246,220,.16)':'rgba(8,8,24,.16)';
+    c.beginPath();c.ellipse(tx,ty,3.4,1.5,.5,0,7);c.fill();}
+  c.strokeStyle='rgba(255,220,150,.85)';c.lineWidth=2.6;
+  c.beginPath();c.moveTo(13,-55);c.quadraticCurveTo(24,-42,24,-8);c.stroke();
+  c.strokeStyle='rgba(8,8,24,.5)';c.lineWidth=3;
+  c.beginPath();c.moveTo(-14,-55);c.quadraticCurveTo(-24,-42,-24,-8);c.stroke();
+  c.restore();
   // volumetric pauldrons with rim light
   for(const px of[-24,24]){const pg=c.createRadialGradient(px-4,-56,2,px,-50,15);
     pg.addColorStop(0,light);pg.addColorStop(1,dark);
