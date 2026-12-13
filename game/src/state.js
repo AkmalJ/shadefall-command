@@ -18,7 +18,7 @@ export function makeUnit(clsId,side,x,y,rank=0,foe=null,boss=null){
     energy:3,status:{},acted:false,alive:true,intent:null};
 }
 export function genTerrain(rng){
-  const t=[];const pool=['plain','plain','plain','forest','hill','ruin','water','fort','ember','shrine','thorn','crystal','ash','bridge'];
+  const t=[];const pool=['plain','plain','plain','forest','hill','ruin','water','fort','ember','shrine','thorn','crystal','ash','bridge','lava','ice','grove','spire'];
   for(let y=0;y<GH;y++){t.push([]);for(let x=0;x<GW;x++){
     t[y].push((x<2||x>GW-3)?'plain':pool[Math.floor(rng()*pool.length)]);}}
   return t;
@@ -39,7 +39,7 @@ export function newBattle(seed=7,battleIdx=0,squad=null,relicIds=[]){
     const foe=ENEMIES[Math.floor(rng()*ENEMIES.length)];
     units.push(makeUnit(foe.cls,'enemy',8,1+i,0,foe));
   }
-  if(isBoss){const b=BOSSES[Math.min(5,Math.floor(battleIdx/8)+ (battleIdx===23?3:0))];
+  if(isBoss){const b=BOSSES[(Math.floor(battleIdx/8)*4+(seed%4))%BOSSES.length];
     units.push(makeUnit('knight','enemy',9,3,0,null,b));}
   const st={seed,battleIdx,terrain,units,round:1,sunPhase:4,turnIdx:0,
     order:[],log:[],over:null,kills:0,shadeKills:0,damageDealt:0,turns:0};
@@ -72,6 +72,7 @@ export function attackTiles(st,u){
 export function forecast(st,att,def,ability){
   const shade=inShade(att.x,att.y,st.sunPhase)||st.terrain[att.y][att.x]==='bridge';
   const high=(st.terrain[att.y][att.x]==='hill'?3:0)
+    +(st.terrain[att.y][att.x]==='spire'?4:0)
     +(st.terrain[att.y][att.x]==='crystal'?3:0)
     +(att.boss&&att.hp<att.maxHp/2?4:0); // boss phase II
   const cover=terrainAt(st,def.x,def.y).def;
@@ -141,6 +142,9 @@ export function endTurn(st){
       if(x.alive&&st.terrain[x.y][x.x]==='ash')x.hp-=2;
       if(x.alive&&st.terrain[x.y][x.x]==='thorn')x.hp-=2;
       if(x.alive&&st.terrain[x.y][x.x]==='shrine')x.hp=Math.min(x.maxHp,x.hp+4);
+      if(x.alive&&st.terrain[x.y][x.x]==='lava')x.hp-=5;
+      if(x.alive&&st.terrain[x.y][x.x]==='ice')x.status.slow=1;
+      if(x.alive&&st.terrain[x.y][x.x]==='grove')x.hp=Math.min(x.maxHp,x.hp+3);
       if(x.hp<=0)x.alive=false;}
     st.order=computeOrder(st);assignIntents(st);checkOver(st);
   }

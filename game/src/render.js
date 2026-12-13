@@ -2,7 +2,7 @@
 import {W,H,rr,panel,txt,fitTxt,backdrop,grain,isoTile,drawUnit,hpBar,abilityIcon} from './art.js';
 import {CLASSES,ABILITIES,SPEC,ACTS,RANKS,TERRAINS} from './data.js';
 import {GW,GH,inShade,moveRange,attackTiles,forecast,currentUnit,terrainAt} from './state.js';
-export const TW=74,TH=37,OX=494,OY=188;
+export const TW=72,TH=36,OX=508,OY=190;
 export const iso=(gx,gy)=>[OX+(gx-gy)*TW/2,OY+(gx+gy)*TH/2];
 export function specStrip(c,y=706){
   c.save();c.fillStyle='rgba(8,10,22,.92)';c.fillRect(0,y-14,W,28);
@@ -160,12 +160,12 @@ export function drawBattle(c,G,t){
     if(isSel||isTgt){c.beginPath();c.ellipse(cx,cy+4,34,13,0,0,7);
       c.strokeStyle=isSel?'#ffd97a':'#ff6b5c';c.lineWidth=3;c.stroke();}
     const fx=G.fxUnit&&G.fxUnit[u.uid];
-    drawUnit(c,u,cx+(fx?fx.dx:0),cy+6+(fx?fx.dy:0),u.boss?1.02:.86,t,
+    drawUnit(c,u,cx+(fx?fx.dx:0),cy+6+(fx?fx.dy:0),u.boss?1.06:.9,t,
       {shade:inShade(u.x,u.y,st.sunPhase),flash:fx&&fx.flash>0});
-    hpBar(c,cx,cy-84*(u.boss?1.12:1),58,u.hp,u.maxHp,u.side);
+    hpBar(c,cx,cy-88*(u.boss?1.12:1),58,u.hp,u.maxHp,u.side);
     if(u.side==='enemy'&&u.intent){
-      panel(c,cx-30,cy-116,60,24,'#4a1c26','#ff8a6b');
-      txt(c,`▲ ${u.intent.dmg}${u.intent.shade?' ◆':''}`,cx,cy-104,13,'#ffd9d0','center','900','Verdana,sans-serif');}
+      panel(c,cx-27,cy-118,54,22,'#4a1c26','#ff8a6b');
+      txt(c,`▲ ${u.intent.dmg}${u.intent.shade?' ◆':''}`,cx,cy-107,13,'#ffd9d0','center','900','Verdana,sans-serif');}
     if(isSel)txt(c,'▼',cx,cy-112,18,'#ffd97a','center','900');}
   abilityBar(c,G,t);
   specStrip(c);
@@ -214,16 +214,15 @@ export function drawCodex(c,G,t){
     txt(c,`${v}`,x+89,132,20,'#ffd97a','center','900');
     txt(c,n,x+89,152,11,'#cfd8ea','center','800','Verdana,sans-serif');});
   CLASSES.forEach((cls,i)=>{
-    const x=70+(i%6)*192,y=176+Math.floor(i/6)*152,w=178,h=142;
+    const x=56+(i%6)*198,y=174+Math.floor(i/6)*112,w=186,h=104;
     panel(c,x,y,w,h,'#1a2038');
-    drawUnit(c,{uid:i+1,side:'player',hue:cls.hue,sil:cls.sil},x+40,y+98,.58,t,{shade:i%3===0});
-    fitTxt(c,cls.name.toUpperCase(),x+122,y+30,106,14,'#ffd97a');
-    txt(c,cls.school,x+122,y+52,12,'#cdbcf5','center','700','Verdana,sans-serif');
-    txt(c,`HP ${cls.hp} ATK ${cls.atk}`,x+122,y+74,12,'#e8dfc8','center','700','Verdana,sans-serif');
-    txt(c,`DEF ${cls.def} SPD ${cls.spd}`,x+122,y+94,12,'#cfd8ea','center','700','Verdana,sans-serif');
-    txt(c,`MOV ${cls.move} RNG ${cls.range}`,x+122,y+114,12,'#cfd8ea','center','700','Verdana,sans-serif');
-    fitTxt(c,cls.blurb,x+w/2,y+132,w-10,10,'#8a94b0');});
-  txt(c,'4 RANKS EACH: RECRUIT → VETERAN → CHAMPION → LEGEND · 4 ABILITIES EACH · 12 TERRAINS',
+    drawUnit(c,{uid:i+1,side:'player',hue:cls.hue,sil:cls.sil},x+38,y+82,.5,t,{shade:i%3===0});
+    fitTxt(c,cls.name.toUpperCase(),x+128,y+24,110,13,'#ffd97a');
+    txt(c,cls.school,x+128,y+44,11,'#cdbcf5','center','700','Verdana,sans-serif');
+    txt(c,`HP ${cls.hp} ATK ${cls.atk} DEF ${cls.def}`,x+128,y+64,11,'#e8dfc8','center','700','Verdana,sans-serif');
+    txt(c,`SPD ${cls.spd} MOV ${cls.move} RNG ${cls.range}`,x+128,y+82,11,'#cfd8ea','center','700','Verdana,sans-serif');
+    fitTxt(c,cls.blurb,x+w/2,y+96,w-10,9,'#8a94b0');});
+  txt(c,`4 RANKS EACH: RECRUIT → VETERAN → CHAMPION → LEGEND · 4 ABILITIES EACH · ${SPEC.terrains} TERRAINS`,
     W/2,646,15,'#cdbcf5','center','800','Verdana,sans-serif');
   specStrip(c);grain(c);
 }

@@ -22,6 +22,12 @@ const C = [
   ['oracle','Moon Oracle','Faith',24,11,3,7,4,3,258,'mitre','Reads the sliding shade'],
   ['trapper','Thorn Trapper','Bow',25,12,4,8,5,3,96,'hood','Snares the dark paths'],
   ['golem','Gear Golem','Engine',42,13,8,3,3,1,32,'gear','An iron wall that walks'],
+  ['spear','Spear Saint','Faith',29,13,5,6,4,2,58,'lance','Holds the dawn line'],
+  ['witch','Dusk Witch','Shadow',22,15,2,8,5,3,288,'flask','Brews eclipse poison'],
+  ['archer','Sun Archer','Bow',24,14,3,7,5,4,42,'hood','Looses at first light'],
+  ['mage','Void Mage','Arcane',21,16,2,6,4,3,262,'crystal','Unmakes the shadow'],
+  ['berserk','Ember Berserker','Blade',33,15,3,7,5,1,16,'helm','Burns brighter wounded'],
+  ['medic','Field Medic','Engine',25,10,4,7,5,2,150,'flask','Patches the front line'],
 ];
 export const CLASSES = C.map(([id,name,school,hp,atk,def,spd,move,range,hue,sil,blurb]) =>
   ({id,name,school,hp,atk,def,spd,move,range,hue,sil,blurb}));
@@ -45,6 +51,12 @@ const AB = {
   oracle:[['Moon Smite',1,11,'dmg'],['Prophecy',0,6,'buff'],['Lunar Mend',1,15,'heal'],['Eclipse Hex',2,10,'debuff']],
   trapper:[['Thorn Shot',1,11,'dot'],['Snare Trap',1,8,'debuff'],['Volley of Thorns',2,10,'aoe'],['Camouflage',0,6,'buff']],
   golem:[['Iron Fist',1,14,'dmg'],['Plated Core',0,10,'buff'],['Seismic Slam',2,13,'aoe'],['Overdrive',1,9,'buff']],
+  spear:[['Dawn Thrust',1,12,'dmg'],['Phalanx',0,8,'buff'],['Sunfall Spear',3,18,'dmg'],['Sweeping Arc',2,10,'aoe']],
+  witch:[['Hex Bolt',1,12,'dmg'],['Eclipse Venom',1,8,'dot'],['Wither',2,10,'debuff'],['Night Veil',0,7,'buff']],
+  archer:[['Sunshot',1,13,'dmg'],['Volley of Dawn',2,11,'aoe'],['Mark Prey',1,7,'debuff'],['High Perch',0,5,'buff']],
+  mage:[['Void Lance',1,14,'dmg'],['Gravity Well',2,12,'aoe'],['Unmake',3,19,'dmg'],['Phase Ward',0,8,'buff']],
+  berserk:[['Ember Axe',1,14,'dmg'],['Blood Rush',0,6,'buff'],['Cinder Whirl',2,12,'aoe'],['Last Ember',2,17,'dmg']],
+  medic:[['Field Dressing',1,14,'heal'],['Stim Shot',0,6,'buff'],['Sawbones',1,10,'dmg'],['Mass Triage',2,10,'aoe']],
 };
 export const ABILITIES = [];
 for (const cls of CLASSES) AB[cls.id].forEach(([name,cost,power,kind],i) =>
@@ -62,6 +74,10 @@ export const TERRAINS = [
   {id:'crystal',name:'Crystal Spire',move:2,def:2,hue:190,label:'ARCANE +3'},
   {id:'ash',name:'Ashen Mire',move:3,def:0,hue:20,label:'SLOW + BURN'},
   {id:'bridge',name:'Moon Bridge',move:1,def:1,hue:250,label:'SHADE ANCHOR'},
+  {id:'lava',name:'Lava Flow',move:2,def:-1,hue:8,label:'BURN 5'},
+  {id:'ice',name:'Frozen Lake',move:1,def:0,hue:198,label:'SLIP SLOW'},
+  {id:'grove',name:'Moon Grove',move:2,def:2,hue:140,label:'HEAL 3 COVER'},
+  {id:'spire',name:'Sun Spire',move:2,def:1,hue:44,label:'HIGH +4 DMG'},
 ];
 const FOE_PRE = ['Gloom','Dusk','Umbral','Eclipse'];
 export const ENEMIES = [];
@@ -69,15 +85,15 @@ for (const cls of CLASSES) FOE_PRE.forEach((pre,tier) => ENEMIES.push({
   id:'foe-'+cls.id+'-'+tier, name:pre+' '+cls.name, cls:cls.id, tier,
   hp:cls.hp+6+tier*7, atk:cls.atk+1+tier*2, def:cls.def+tier, spd:cls.spd,
   move:cls.move, range:cls.range, hue:(cls.hue+150)%360, sil:cls.sil}));
-export const BOSSES = ['ECLIPSE WARDEN','THE HOLLOW KING','MOTHER OF DUSK','IRON ECLIPSER','THE LAST SHADOW','SUN-EATER VEX','THE THORN SAINT','DROWNED ORACLE','GEAR LEVIATHAN']
+export const BOSSES = ['ECLIPSE WARDEN','THE HOLLOW KING','MOTHER OF DUSK','IRON ECLIPSER','THE LAST SHADOW','SUN-EATER VEX','THE THORN SAINT','DROWNED ORACLE','GEAR LEVIATHAN','VOID EMPRESS','EMBER COLOSSUS','THE FIRST NIGHT']
   .map((name,i)=>({id:'boss-'+i,name,hp:120+i*30,atk:17+i*2,def:7+i,spd:6,move:4,range:2,
-    hue:(260+i*24)%360,sil:['helm','halo','mask','gear','dagger','flame','hood','mitre','gear'][i]}));
+    hue:(260+i*24)%360,sil:['helm','halo','mask','gear','dagger','flame','hood','mitre','gear','mask','helm','dagger'][i]}));
 const RELIC_A=['Ember','Shade','Iron','Gilded','Frost','Thorn','Storm','Dawn','Dusk','Stone','Swift','Blood'];
-const RELIC_B=['Sigil','Banner','Charm','Crown','Blade','Aegis','Boots','Eye','Heart'];
+const RELIC_B=['Sigil','Banner','Charm','Crown','Blade','Aegis','Boots','Eye','Heart','Orb','Mantle','Key'];
 export const RELICS = [];
-for (let i=0;i<72;i++) RELICS.push({id:'relic-'+i,
-  name:RELIC_A[i%12]+' '+RELIC_B[Math.floor(i/12)%9]+(i>=36?' II':''),
-  stat:['atk','def','hp','spd'][i%4], amt:1+Math.floor(i/24), hue:(i*47)%360});
+for (let i=0;i<96;i++) RELICS.push({id:'relic-'+i,
+  name:RELIC_A[i%12]+' '+RELIC_B[Math.floor(i/12)%12]+(i>=72?' III':i>=36?' II':''),
+  stat:['atk','def','hp','spd'][i%4], amt:1+Math.floor(i/32), hue:(i*47)%360});
 export const ACTS = [
   {name:'ACT I · THE VALE OF EMBERS', hue:28},
   {name:'ACT II · THE DROWNED STAIR', hue:196},

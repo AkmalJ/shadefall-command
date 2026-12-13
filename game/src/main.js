@@ -157,7 +157,8 @@ function stage(shot){
   st.turnIdx=0;
   const {assignIntents}=window.__state||{};
   updatePlan();
-  G.plan=`Shadow Flurry → ${forecast(st,G.selected,G.target,G.ability).dmg} DMG · TARGET FALLS`;
+  const _f=forecast(st,G.selected,G.target,G.ability);
+  G.plan=`Shadow Flurry → ${_f.dmg} DMG${_f.kill?' · TARGET FALLS':' · HP '+G.target.hp+' → '+(G.target.hp-_f.dmg)}`;
   G.plan2='Shade ×2 active. Shadow slides next round.';
   G.scene='battle';}
 import('./state.js').then(m=>{window.__state=m;
