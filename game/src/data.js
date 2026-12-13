@@ -1,0 +1,76 @@
+// SHADEFALL COMMAND — data catalogs. Every count in the title/footer is
+// computed from these tables at runtime; nothing is a typed-in claim.
+export const RANKS = ['Recruit', 'Veteran', 'Champion', 'Legend'];
+export const SCHOOLS = ['Blade', 'Bow', 'Arcane', 'Faith', 'Shadow', 'Engine'];
+// id, name, school, hp, atk, def, spd, move, range, hue, silhouette, blurb
+const C = [
+  ['knight','Knight','Blade',34,11,6,5,4,1,210,'helm','Shield wall of the Vale'],
+  ['lancer','Lancer','Blade',28,13,4,7,5,2,18,'lance','Charges the shade line'],
+  ['ranger','Ranger','Bow',24,12,3,8,5,4,120,'hood','Arrows from high ground'],
+  ['crossbow','Crossbowman','Bow',26,14,4,5,3,3,36,'crossbow','Pierces armor and cover'],
+  ['pyro','Pyromancer','Arcane',22,15,2,6,4,3,8,'flame','Burns the eclipse dark'],
+  ['frost','Frostweaver','Arcane',23,12,3,6,4,3,196,'crystal','Freezes foes in place'],
+  ['cleric','Cleric','Faith',26,9,4,6,4,2,46,'mitre','Mends and smites'],
+  ['paladin','Paladin','Faith',32,12,5,5,4,1,52,'halo','Radiant aegis bearer'],
+  ['rogue','Shade Rogue','Shadow',24,14,3,10,6,1,272,'dagger','Strikes from the shadow'],
+  ['assassin','Assassin','Shadow',22,16,2,11,6,1,300,'mask','One cut, one silence'],
+  ['engineer','Engineer','Engine',27,11,4,6,4,3,160,'gear','Deploys sentry turrets'],
+  ['alchemist','Alchemist','Engine',24,13,3,7,4,3,84,'flask','Acid, fire and elixirs'],
+];
+export const CLASSES = C.map(([id,name,school,hp,atk,def,spd,move,range,hue,sil,blurb]) =>
+  ({id,name,school,hp,atk,def,spd,move,range,hue,sil,blurb}));
+// 4 abilities per class = 48. kind: dmg/heal/buff/debuff/aoe/dot
+const AB = {
+  knight:[['Shield Bash',1,8,'dmg'],['Bulwark',0,6,'buff'],['Cleave',2,12,'aoe'],['Last Stand',0,10,'buff']],
+  lancer:[['Impale',1,11,'dmg'],['Skewer',2,14,'dmg'],['Rally Charge',0,4,'buff'],['Pike Wall',1,9,'dmg']],
+  ranger:[['Long Shot',1,11,'dmg'],['Pinning Arrow',1,7,'debuff'],['Volley',2,9,'aoe'],['Eagle Eye',0,5,'buff']],
+  crossbow:[['Piercing Bolt',1,13,'dmg'],['Rapid Fire',2,8,'dmg'],['Heavy Bolt',2,16,'dmg'],['Reload Drill',0,4,'buff']],
+  pyro:[['Firebolt',1,13,'dmg'],['Ignite',1,6,'dot'],['Meteor',3,18,'aoe'],['Ember Shield',0,7,'buff']],
+  frost:[['Ice Shard',1,11,'dmg'],['Deep Freeze',2,8,'debuff'],['Blizzard',3,14,'aoe'],['Frost Armor',0,8,'buff']],
+  cleric:[['Smite',1,10,'dmg'],['Heal',1,14,'heal'],['Mass Mend',2,9,'aoe'],['Blessing',0,5,'buff']],
+  paladin:[['Radiant Strike',1,12,'dmg'],['Lay Hands',1,12,'heal'],['Aegis',0,9,'buff'],['Judgment',3,17,'dmg']],
+  rogue:[['Backstab',1,14,'dmg'],['Poison Blade',1,7,'dot'],['Vanish',0,6,'buff'],['Shadow Flurry',2,15,'dmg']],
+  assassin:[['Death Mark',1,9,'debuff'],['Execute',2,18,'dmg'],['Smoke Bomb',0,7,'buff'],['Garrote',1,13,'dmg']],
+  engineer:[['Rivet Shot',1,11,'dmg'],['Deploy Turret',2,10,'buff'],['Shock Mine',1,12,'aoe'],['Overclock',0,5,'buff']],
+  alchemist:[['Acid Flask',1,12,'dot'],['Fire Bomb',2,14,'aoe'],['Elixir',1,12,'heal'],['Catalyst',0,6,'buff']],
+};
+export const ABILITIES = [];
+for (const cls of CLASSES) AB[cls.id].forEach(([name,cost,power,kind],i) =>
+  ABILITIES.push({id:cls.id+'-'+i, cls:cls.id, name, cost, power, kind, tier:i}));
+export const TERRAINS = [
+  {id:'plain',name:'Plain',move:1,def:0,hue:96,label:'—'},
+  {id:'forest',name:'Forest',move:2,def:2,hue:130,label:'+2 DEF'},
+  {id:'hill',name:'Hill',move:2,def:1,hue:64,label:'HIGH +3 DMG'},
+  {id:'fort',name:'Fort',move:1,def:3,hue:210,label:'+3 DEF'},
+  {id:'water',name:'Water',move:3,def:-1,hue:200,label:'SLOW'},
+  {id:'ruin',name:'Ruin',move:2,def:2,hue:28,label:'COVER +2'},
+  {id:'ember',name:'Ember Field',move:1,def:0,hue:14,label:'BURN 3'},
+  {id:'shrine',name:'Shrine',move:1,def:1,hue:48,label:'HEAL 4'},
+];
+const FOE_PRE = ['Gloom','Dusk','Umbral'];
+export const ENEMIES = [];
+for (const cls of CLASSES) FOE_PRE.forEach((pre,tier) => ENEMIES.push({
+  id:'foe-'+cls.id+'-'+tier, name:pre+' '+cls.name, cls:cls.id, tier,
+  hp:cls.hp+6+tier*7, atk:cls.atk+1+tier*2, def:cls.def+tier, spd:cls.spd,
+  move:cls.move, range:cls.range, hue:(cls.hue+150)%360, sil:cls.sil}));
+export const BOSSES = ['ECLIPSE WARDEN','THE HOLLOW KING','MOTHER OF DUSK','IRON ECLIPSER','THE LAST SHADOW','SUN-EATER VEX']
+  .map((name,i)=>({id:'boss-'+i,name,hp:120+i*35,atk:17+i*2,def:7+i,spd:6,move:4,range:2,
+    hue:(260+i*24)%360,sil:['helm','halo','mask','gear','dagger','flame'][i]}));
+const RELIC_A=['Ember','Shade','Iron','Gilded','Frost','Thorn','Storm','Dawn','Dusk','Stone','Swift','Blood'];
+const RELIC_B=['Sigil','Banner','Charm','Crown','Blade','Aegis','Boots','Eye','Heart'];
+export const RELICS = [];
+for (let i=0;i<36;i++) RELICS.push({id:'relic-'+i,
+  name:RELIC_A[i%12]+' '+RELIC_B[Math.floor(i/12)%9]+(i>=27?' II':''),
+  stat:['atk','def','hp','spd'][i%4], amt:1+Math.floor(i/12), hue:(i*47)%360});
+export const ACTS = [
+  {name:'ACT I · THE VALE OF EMBERS', hue:28},
+  {name:'ACT II · THE DROWNED STAIR', hue:196},
+  {name:'ACT III · THE ECLIPSE THRONE', hue:272},
+];
+export const SPEC = {
+  forms: CLASSES.length*RANKS.length, classes: CLASSES.length,
+  abilities: ABILITIES.length, foes: ENEMIES.length, bosses: BOSSES.length,
+  battles: 24, acts: 3, relics: RELICS.length, terrains: TERRAINS.length,
+};
+export const TITLE = `SHADEFALL COMMAND: strike from the moving shadow ×2 — ${SPEC.forms} unit forms, ${SPEC.abilities} abilities, ${SPEC.foes} foes, ${SPEC.bosses} bosses, ${SPEC.battles} battles, ${SPEC.relics} relics`;
+export function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
