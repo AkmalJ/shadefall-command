@@ -258,7 +258,7 @@ export function drawUnit(c,u,x,y,s=1,t=0,opts={}){
 function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   const bob=Math.sin(t*2.4+u.uid*1.7)*2;
   const hurt=opts.flash?1:0;
-  c.save();c.translate(x,y+bob);c.scale(s*(u.side==='enemy'?-1:1)*0.92,s*1.14);
+  c.save();c.translate(x,y+bob);c.scale(s*(u.side==='enemy'?-1:1)*0.98,s*1.06);
   // contact shadow
   c.beginPath();c.ellipse(0,4,26,8,0,0,7);c.fillStyle='rgba(0,0,0,.45)';c.fill();
   if(opts.shade){const g=c.createRadialGradient(0,-34,4,0,-34,58);
@@ -368,7 +368,9 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.beginPath();c.moveTo(18,-46);c.lineTo(31,-30);c.stroke();
   c.fillStyle=skin;c.beginPath();c.arc(-31,-24,6,0,7);c.fill();
   c.beginPath();c.arc(32,-29,6,0,7);c.fill();
-  // shield shape differs by family: tower / round / kite / tome
+  // shield shape differs by family: tower / round / kite / tome.
+  // V11: carried out at the side, clear of the torso and face.
+  c.save();c.translate(-9,3);c.scale(.9,.94);
   const shG=c.createLinearGradient(-46,-52,-16,-12);
   shG.addColorStop(0,light);shG.addColorStop(.5,mid);shG.addColorStop(1,dark);
   c.beginPath();
@@ -393,8 +395,13 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.beginPath();c.arc(-33.6,-38.4,5.2,0,7);c.fillStyle=dark;c.fill();
   for(const[rx,ry]of[[-42,-50],[-20,-50],[-42,-20],[-20,-20]]){
     c.beginPath();c.arc(rx,ry,1.9,0,7);c.fillStyle='#ffe6b0';c.fill();}
-  // head
-  c.beginPath();c.arc(0,-66,15,0,7);
+  c.restore();
+  // V11 clean face: head+face is one function drawn BEFORE gear and
+  // again AFTER gear, so no helm/hood/mask/halo/effect can ever cover
+  // the face (Akmal: muka ketutupan). Gear reads as frame around a
+  // clean, readable face in battle, codex and recruit alike.
+  const drawFace=()=>{
+  c.beginPath();c.arc(0,-66,15.5,0,7);
   const hg=c.createRadialGradient(-5,-72,3,0,-66,17);
   hg.addColorStop(0,'#f6cf9f');hg.addColorStop(1,skin);
   c.fillStyle=hurt?'#ffffff':hg;c.fill();
@@ -426,13 +433,17 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
     c.closePath();c.fill();}
   if(u.side==='enemy'){c.strokeStyle='rgba(190,90,80,.85)';c.lineWidth=1.7;
     c.beginPath();c.moveTo(8,-72);c.lineTo(11.4,-62);c.stroke();}
+  };
+  drawFace();
   // silhouette gear per class
   c.save();c.translate(32,-29);
   const steel='#cfd8ea',steelD='#7e8aa8';
   switch(u.sil){
     case 'helm':c.restore();c.fillStyle=steelD;
-      c.beginPath();c.arc(0,-70,17,Math.PI,0);c.fill();
-      c.fillRect(-17,-72,34,6);c.fillStyle='#c23b4e';c.fillRect(-3,-92,6,16);
+      c.beginPath();c.arc(0,-74,17.5,Math.PI,0);c.fill();
+      c.fillRect(-17.5,-76,35,5);c.fillStyle='#ffd97a';
+      c.fillRect(-17.5,-72.5,35,2);
+      c.fillStyle='#c23b4e';c.fillRect(-3,-96,6,16);
       c.save();c.translate(32,-29);
       c.fillStyle=steel;c.beginPath();c.moveTo(0,0);c.lineTo(6,-38);c.lineTo(11,0);c.closePath();c.fill();
       c.fillStyle='#8a6a24';c.fillRect(-7,-2,20,5);break;
@@ -484,19 +495,24 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
     case 'dagger':c.fillStyle=steel;
       c.beginPath();c.moveTo(0,0);c.lineTo(20,-24);c.lineTo(24,-14);c.lineTo(6,4);c.closePath();c.fill();
       c.fillStyle='#3a2c18';c.fillRect(-5,-3,10,5);break;
-    case 'mask':c.restore();c.fillStyle='#e8e2f2';
-      c.beginPath();c.ellipse(0,-66,14,16,0,0,7);c.fill();
-      c.fillStyle='#241a2e';
-      c.beginPath();c.ellipse(-5,-68,3,4.4,0,0,7);c.fill();
-      c.beginPath();c.ellipse(5,-68,3,4.4,0,0,7);c.fill();
+    case 'mask':c.restore();
+      // assassin hood FRAME around the face, never a mask over it:
+      // dark cowl ring + pale trim, face redrawn clean inside
+      c.beginPath();c.ellipse(0,-67,20,22,0,0,7);c.fillStyle=dark;c.fill();
+      c.beginPath();c.ellipse(0,-67,20,22,0,0,7);
+      c.strokeStyle='#e8e2f2';c.lineWidth=2.6;c.stroke();
+      c.beginPath();c.moveTo(-16,-82);c.lineTo(0,-96);c.lineTo(16,-82);
+      c.quadraticCurveTo(0,-88,-16,-82);c.closePath();
+      c.fillStyle=dark;c.fill();
       c.save();c.translate(32,-29);
       c.fillStyle=steel;c.beginPath();c.moveTo(0,0);c.lineTo(24,-18);c.lineTo(26,-8);c.lineTo(5,4);c.closePath();c.fill();break;
     case 'gear':c.restore();c.fillStyle='#8a6a24';
+      // cog crest sits ABOVE the forehead, clear of the face
       for(let i=0;i<8;i++){const a=i*Math.PI/4;
-        c.save();c.translate(Math.cos(a)*15,-78+Math.sin(a)*15);c.rotate(a);
+        c.save();c.translate(Math.cos(a)*13,-88+Math.sin(a)*13);c.rotate(a);
         c.fillRect(-3,-5,6,10);c.restore();}
-      c.beginPath();c.arc(0,-78,13,0,7);c.fillStyle='#c9a24d';c.fill();
-      c.beginPath();c.arc(0,-78,6,0,7);c.fillStyle='#5a4218';c.fill();
+      c.beginPath();c.arc(0,-88,11.5,0,7);c.fillStyle='#c9a24d';c.fill();
+      c.beginPath();c.arc(0,-88,5.4,0,7);c.fillStyle='#5a4218';c.fill();
       c.save();c.translate(32,-29);
       c.strokeStyle='#6a4a26';c.lineWidth=5;
       c.beginPath();c.moveTo(0,6);c.lineTo(8,-26);c.stroke();
@@ -510,6 +526,7 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
     default:c.fillStyle=steel;c.fillRect(0,-36,6,36);
   }
   c.restore();
+  drawFace(); // face always last: clean in every portrait
   if(hurt){c.globalAlpha=.45;c.fillStyle='#fff';
     c.beginPath();c.ellipse(0,-42,30,48,0,0,7);c.fill();c.globalAlpha=1;}
   c.restore();
@@ -619,12 +636,13 @@ export function abilityIcon(c,x,y,r,kind,hue){
   motif(0,0,'#fff3d0');            // lit motif
   c.restore();}
 export function hpBar(c,x,y,w,hp,max,side){
-  c.save();rr(c,x-w/2,y,w,9,4);c.fillStyle='rgba(8,8,18,.85)';c.fill();
+  c.save();rr(c,x-w/2,y,w,11,5);c.fillStyle='rgba(8,8,18,.92)';c.fill();
   const f=Math.max(0,hp/max);
   const g=c.createLinearGradient(x-w/2,y,x+w/2,y);
-  if(side==='player'){g.addColorStop(0,'#3fae62');g.addColorStop(1,'#8fe388');}
+  if(side==='player'){g.addColorStop(0,'#2e9e52');g.addColorStop(1,'#8fe388');}
   else{g.addColorStop(0,'#c23b4e');g.addColorStop(1,'#ff8a6b');}
-  rr(c,x-w/2+1,y+1,(w-2)*f,7,3);c.fillStyle=g;c.fill();
-  c.strokeStyle='rgba(255,240,200,.7)';c.lineWidth=1;rr(c,x-w/2,y,w,9,4);c.stroke();
-  txt(c,`${hp}/${max}`,x,y+4.5,9,'#fff','center','800','Verdana,sans-serif');
+  rr(c,x-w/2+1,y+1,(w-2)*f,9,4);c.fillStyle=g;c.fill();
+  c.strokeStyle='rgba(255,240,200,.9)';c.lineWidth=1.3;
+  rr(c,x-w/2,y,w,11,5);c.stroke();
+  txt(c,`${hp}/${max}`,x,y+5.5,10,'#fff','center','900','Verdana,sans-serif');
   c.restore();}

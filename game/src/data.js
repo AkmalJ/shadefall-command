@@ -61,29 +61,34 @@ const AB = {
 export const ABILITIES = [];
 for (const cls of CLASSES) AB[cls.id].forEach(([name,cost,power,kind],i) =>
   ABILITIES.push({id:cls.id+'-'+i, cls:cls.id, name, cost, power, kind, tier:i}));
+// V11 terrain identity (Akmal v10: tiles ngaco, warna/konsep nyaru).
+// Every terrain owns ONE unmistakable identity: a distinct top colour
+// (hue+sat+light all separated, no shared family palette), a regular
+// pattern, a silhouette prop, and a 2-letter code chip drawn on the
+// tile corner + explained in the battle legend strip. col=[h,s,l].
 export const TERRAINS = [
-  {id:'plain',name:'Plain',move:1,def:0,hue:96,label:'—'},
-  {id:'forest',name:'Forest',move:2,def:2,hue:130,label:'+2 DEF'},
-  {id:'hill',name:'Hill',move:2,def:1,hue:64,label:'HIGH +3 DMG'},
-  {id:'fort',name:'Fort',move:1,def:3,hue:210,label:'+3 DEF'},
-  {id:'water',name:'Water',move:3,def:-1,hue:200,label:'SLOW'},
-  {id:'ruin',name:'Ruin',move:2,def:2,hue:28,label:'COVER +2'},
-  {id:'ember',name:'Ember Field',move:1,def:0,hue:14,label:'BURN 3'},
-  {id:'shrine',name:'Shrine',move:1,def:1,hue:48,label:'HEAL 4'},
-  {id:'thorn',name:'Thornfield',move:2,def:0,hue:110,label:'THORNS 2'},
-  {id:'crystal',name:'Crystal Spire',move:2,def:2,hue:190,label:'ARCANE +3'},
-  {id:'ash',name:'Ashen Mire',move:3,def:0,hue:20,label:'SLOW + BURN'},
-  {id:'bridge',name:'Moon Bridge',move:1,def:1,hue:250,label:'SHADE ANCHOR'},
-  {id:'lava',name:'Lava Flow',move:2,def:-1,hue:8,label:'BURN 5'},
-  {id:'ice',name:'Frozen Lake',move:1,def:0,hue:198,label:'SLIP SLOW'},
-  {id:'grove',name:'Moon Grove',move:2,def:2,hue:140,label:'HEAL 3 COVER'},
-  {id:'spire',name:'Sun Spire',move:2,def:1,hue:44,label:'HIGH +4 DMG'},
+  {id:'plain',name:'Plain',move:1,def:0,hue:82,label:'OPEN',code:'PL',col:[82,54,52],pat:'mow'},
+  {id:'forest',name:'Forest',move:2,def:2,hue:145,label:'+2 DEF',code:'FO',col:[145,52,29],pat:'pines'},
+  {id:'hill',name:'Hill',move:2,def:1,hue:52,label:'HIGH +3 DMG',code:'HI',col:[52,44,47],pat:'contour'},
+  {id:'fort',name:'Fort',move:1,def:3,hue:222,label:'+3 DEF',code:'FT',col:[222,30,54],pat:'brick'},
+  {id:'water',name:'Water',move:3,def:-1,hue:205,label:'SLOW',code:'WA',col:[205,78,40],pat:'waves'},
+  {id:'ruin',name:'Ruin',move:2,def:2,hue:30,label:'COVER +2',code:'RU',col:[30,48,56],pat:'cracks'},
+  {id:'ember',name:'Ember Field',move:1,def:0,hue:12,label:'BURN 3',code:'EM',col:[12,42,24],pat:'coals'},
+  {id:'shrine',name:'Shrine',move:1,def:1,hue:46,label:'HEAL 4',code:'SH',col:[46,72,70],pat:'rays'},
+  {id:'thorn',name:'Thornfield',move:2,def:0,hue:78,label:'THORNS 2',code:'TH',col:[78,52,35],pat:'vines'},
+  {id:'crystal',name:'Crystal Spire',move:2,def:2,hue:186,label:'ARCANE +3',code:'CR',col:[186,82,60],pat:'facets'},
+  {id:'ash',name:'Ashen Mire',move:3,def:0,hue:270,label:'SLOW + BURN',code:'AS',col:[270,9,49],pat:'ashdots'},
+  {id:'bridge',name:'Moon Bridge',move:1,def:1,hue:258,label:'SHADE ANCHOR',code:'BR',col:[258,44,51],pat:'planks'},
+  {id:'lava',name:'Lava Flow',move:2,def:-1,hue:18,label:'BURN 5',code:'LA',col:[18,92,49],pat:'lavapool'},
+  {id:'ice',name:'Frozen Lake',move:1,def:0,hue:195,label:'SLIP SLOW',code:'IC',col:[195,62,83],pat:'icecracks'},
+  {id:'grove',name:'Moon Grove',move:2,def:2,hue:162,label:'HEAL 3 COVER',code:'GR',col:[162,50,43],pat:'moons'},
+  {id:'spire',name:'Sun Spire',move:2,def:1,hue:38,label:'HIGH +4 DMG',code:'SP',col:[38,68,45],pat:'sunrays'},
 ];
 const FOE_PRE = ['Gloom','Dusk','Umbral','Eclipse'];
 export const ENEMIES = [];
 for (const cls of CLASSES) FOE_PRE.forEach((pre,tier) => ENEMIES.push({
   id:'foe-'+cls.id+'-'+tier, name:pre+' '+cls.name, cls:cls.id, tier,
-  hp:cls.hp+6+tier*7, atk:cls.atk+1+tier*2, def:cls.def+tier, spd:cls.spd,
+  hp:cls.hp+3+tier*6, atk:cls.atk+1+tier*2, def:cls.def+tier, spd:cls.spd,
   move:cls.move, range:cls.range, hue:(cls.hue+150)%360, sil:cls.sil}));
 export const BOSSES = ['ECLIPSE WARDEN','THE HOLLOW KING','MOTHER OF DUSK','IRON ECLIPSER','THE LAST SHADOW','SUN-EATER VEX','THE THORN SAINT','DROWNED ORACLE','GEAR LEVIATHAN','VOID EMPRESS','EMBER COLOSSUS','THE FIRST NIGHT']
   .map((name,i)=>({id:'boss-'+i,name,hp:120+i*30,atk:17+i*2,def:7+i,spd:6,move:4,range:2,

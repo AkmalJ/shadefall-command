@@ -96,9 +96,9 @@ cv.addEventListener('pointerdown',e=>{
   if(G.scene==='draft'){G.draft.forEach((cls,i)=>{
     if(mx>56+i*409&&mx<406+i*409&&my>148&&my<648)recruit(i);});return;}
   if(G.scene!=='battle'||G.animating)return;
-  if(mx>1012&&mx<1232&&my>648&&my<678){endTurn(G.battle);AudioSys.sfx('endturn');afterAction();return;}
-  // ability cards (bottom strip zone 344..950 x 572..672)
-  if(G.selected&&my>572&&my<672){const i=Math.floor((mx-344)/154);
+  if(mx>1012&&mx<1232&&my>654&&my<680){endTurn(G.battle);AudioSys.sfx('endturn');afterAction();return;}
+  // ability cards (bottom strip zone 344..950 x 590..676)
+  if(G.selected&&my>590&&my<676){const i=Math.floor((mx-344)/154);
     if(i>=0&&i<4&&mx<344+i*154+142){
       G.ability=ABILITIES.filter(a=>a.cls===G.selected.cls)[i];
       AudioSys.sfx('select');updatePlan();return;}}

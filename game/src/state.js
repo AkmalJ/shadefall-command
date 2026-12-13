@@ -17,10 +17,42 @@ export function makeUnit(clsId,side,x,y,rank=0,foe=null,boss=null){
     name:boss?boss.name:(foe?foe.name:cls.name),boss:!!boss,
     energy:3,status:{},acted:false,alive:true,intent:null};
 }
-export function genTerrain(rng){
-  const t=[];const pool=['plain','plain','plain','forest','hill','ruin','water','fort','ember','shrine','thorn','crystal','ash','bridge','lava','ice','grove','spire'];
-  for(let y=0;y<GH;y++){t.push([]);for(let x=0;x<GW;x++){
-    t[y].push((x<2||x>GW-3)?'plain':pool[Math.floor(rng()*pool.length)]);}}
+// V11 coherent terrain (Akmal v10: tile ngaco). The old generator
+// rolled every cell independently from a pool that was 15/18 special,
+// so water sat beside lava beside bridge — a nonsense checkerboard.
+// Now a battle is a PLACE: plain meadow majority, contiguous clusters
+// (a forest stand, a river bend, a hazard field), one or two landmark
+// tiles, themed by act. Spawn columns stay safe ground.
+export function genTerrain(rng,battleIdx=0){
+  const act=Math.floor(battleIdx/8)%3;
+  const t=Array.from({length:GH},()=>Array(GW).fill('plain'));
+  const put=(x,y,id)=>{if(x>=2&&x<GW-2&&y>=0&&y<GH)t[y][x]=id;};
+  // contiguous blob: random walk from a seed cell
+  const blob=(id,n)=>{
+    let x=2+Math.floor(rng()*(GW-4)),y=Math.floor(rng()*GH);
+    for(let i=0;i<n;i++){put(x,y,id);
+      const d=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(rng()*4)];
+      x=Math.max(2,Math.min(GW-3,x+d[0]));y=Math.max(0,Math.min(GH-1,y+d[1]));}};
+  // river / flow: a connected vertical-ish band through mid-field
+  const flow=(id)=>{
+    let x=3+Math.floor(rng()*4);
+    for(let y=0;y<GH;y++){put(x,y,id);if(rng()<.45)put(x+1,y,id);
+      if(rng()<.5)x=Math.max(2,Math.min(GW-3,x+(rng()<.5?-1:1)));}};
+  const landmark=(id)=>{ // single proud tile, never on spawn columns
+    put(2+Math.floor(rng()*(GW-4)),Math.floor(rng()*GH),id);};
+  if(act===0){          // Vale of Embers: meadow, pine stand, ember scar
+    blob('forest',8);blob('hill',4);blob('ember',3);
+    landmark('ruin');landmark('shrine');landmark('fort');
+  }else if(act===1){    // Drowned Stair: river, moon grove, frozen shore
+    flow('water');blob('grove',5);blob('ice',3);
+    landmark('bridge');landmark('crystal');landmark('shrine');
+  }else{                // Eclipse Throne: ash mire, thorn, lava, sun spire
+    blob('ash',5);blob('thorn',4);flow('lava');
+    landmark('spire');landmark('fort');landmark('ruin');
+  }
+  // gentle meadow variation on the spawn flanks only (safe ground)
+  for(let y=0;y<GH;y++)for(const x of[0,1,GW-2,GW-1])
+    t[y][x]=rng()<.18?'forest':(rng()<.12?'hill':'plain');
   return t;
 }
 // School synergy is real: 2+ of one school in the squad grants that
@@ -35,7 +67,7 @@ export function schoolSynergy(squad){
   return out;}
 export function newBattle(seed=7,battleIdx=0,squad=null,relicIds=[]){
   const rng=mulberry(seed*7919+battleIdx*131);
-  const terrain=genTerrain(rng);
+  const terrain=genTerrain(rng,battleIdx);
   const party=squad||['knight','ranger','pyro','cleric','rogue'];
   const units=[];
   party.forEach((c,i)=>units.push(makeUnit(c,'player',1,1+i,Math.min(3,Math.floor(battleIdx/6)))));
