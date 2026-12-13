@@ -24,7 +24,7 @@ const files = walk(root).sort();
 const parts: string[] = [
   "# SHADEFALL COMMAND — dossier",
   "Turn-based tactics: strike from the moving eclipse shadow, damage x2.",
-  "48 unit forms, 48 abilities, 36 foes, 6 bosses, 24 battles, 36 relics, 8 terrains.",
+  "72 unit forms, 72 abilities, 72 foes, 9 bosses, 24 battles, 72 relics, 12 terrains.",
   "",
 ];
 for (const f of files) {

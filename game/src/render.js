@@ -1,5 +1,5 @@
 // SHADEFALL COMMAND — scenes. Fixed measured zones, zero overlap by design.
-import {W,H,rr,panel,txt,fitTxt,backdrop,grain,isoTile,drawUnit,hpBar} from './art.js';
+import {W,H,rr,panel,txt,fitTxt,backdrop,grain,isoTile,drawUnit,hpBar,abilityIcon} from './art.js';
 import {CLASSES,ABILITIES,SPEC,ACTS,RANKS,TERRAINS} from './data.js';
 import {GW,GH,inShade,moveRange,attackTiles,forecast,currentUnit,terrainAt} from './state.js';
 export const TW=74,TH=37,OX=494,OY=188;
@@ -115,14 +115,17 @@ function abilityBar(c,G,t){
     const x=232+i*158,y=514,w=146,h=142;
     const active=G.ability&&G.ability.id===ab.id;
     panel(c,x,y,w,h,active?'#3a2c52':'#1d2438',active?'#b79aff':'#c9a24d');
+    const cls=CLASSES.find(z=>z.id===sel.cls);
+    abilityIcon(c,x+w/2,y+42,27,ab.kind,cls?cls.hue:260);
     c.beginPath();c.arc(x+22,y+24,15,0,7);c.fillStyle='#ffb35c';c.fill();
+    c.strokeStyle='#8a5a18';c.lineWidth=2;c.stroke();
     txt(c,String(ab.cost),x+22,y+24,16,'#241a08','center','900','Verdana,sans-serif');
     txt(c,String(i+1),x+w-16,y+24,13,'#8a94b0','center','800','Verdana,sans-serif');
-    fitTxt(c,ab.name.toUpperCase(),x+w/2,y+56,w-14,15,'#ffd97a');
+    fitTxt(c,ab.name.toUpperCase(),x+w/2,y+86,w-14,15,'#ffd97a');
     txt(c,ab.kind==='heal'?`HEAL ${ab.power+6}`:ab.kind==='buff'?'+2 DEF':`${ab.power} PWR`,
-      x+w/2,y+86,22,'#f3e9d2','center','900');
-    txt(c,ab.kind.toUpperCase()+(ab.kind==='aoe'?' · SPLASH':ab.kind==='dot'?' · 3 TURNS':''),
-      x+w/2,y+114,12,'#cfd8ea','center','700','Verdana,sans-serif');});
+      x+w/2,y+110,21,'#f3e9d2','center','900');
+    txt(c,ab.kind.toUpperCase()+(ab.kind==='aoe'?' · SPLASH':ab.kind==='dot'?' · BURN+POISON':ab.kind==='debuff'?' · SLOW':''),
+      x+w/2,y+130,11,'#cfd8ea','center','700','Verdana,sans-serif');});
   panel(c,884,500,382,188,'#141a2e');
   txt(c,'PLAN THIS TURN',1075,526,15,'#c9a24d','center','900','Verdana,sans-serif');
   txt(c,G.plan||'Move into shade, strike ×2,',1075,556,16,'#f3e9d2','center','700','Verdana,sans-serif');
@@ -157,7 +160,7 @@ export function drawBattle(c,G,t){
     if(isSel||isTgt){c.beginPath();c.ellipse(cx,cy+4,34,13,0,0,7);
       c.strokeStyle=isSel?'#ffd97a':'#ff6b5c';c.lineWidth=3;c.stroke();}
     const fx=G.fxUnit&&G.fxUnit[u.uid];
-    drawUnit(c,u,cx+(fx?fx.dx:0),cy+6+(fx?fx.dy:0),u.boss?.95:.78,t,
+    drawUnit(c,u,cx+(fx?fx.dx:0),cy+6+(fx?fx.dy:0),u.boss?1.02:.86,t,
       {shade:inShade(u.x,u.y,st.sunPhase),flash:fx&&fx.flash>0});
     hpBar(c,cx,cy-84*(u.boss?1.12:1),58,u.hp,u.maxHp,u.side);
     if(u.side==='enemy'&&u.intent){
@@ -165,7 +168,7 @@ export function drawBattle(c,G,t){
       txt(c,`▲ ${u.intent.dmg}${u.intent.shade?' ◆':''}`,cx,cy-104,13,'#ffd9d0','center','900','Verdana,sans-serif');}
     if(isSel)txt(c,'▼',cx,cy-112,18,'#ffd97a','center','900');}
   abilityBar(c,G,t);
-  specStrip(c);grain(c);
+  specStrip(c);
 }
 export function drawMap(c,G,t){
   backdrop(c,t,true);topbar(c,G,'CAMPAIGN MAP');
@@ -211,14 +214,16 @@ export function drawCodex(c,G,t){
     txt(c,`${v}`,x+89,132,20,'#ffd97a','center','900');
     txt(c,n,x+89,152,11,'#cfd8ea','center','800','Verdana,sans-serif');});
   CLASSES.forEach((cls,i)=>{
-    const x=70+(i%6)*192,y=182+Math.floor(i/6)*218,w=178,h=202;
+    const x=70+(i%6)*192,y=176+Math.floor(i/6)*152,w=178,h=142;
     panel(c,x,y,w,h,'#1a2038');
-    drawUnit(c,{uid:i+1,side:'player',hue:cls.hue,sil:cls.sil},x+w/2,y+104,.92,t,{shade:i%3===0});
-    fitTxt(c,cls.name.toUpperCase(),x+w/2,y+126,w-12,16,'#ffd97a');
-    txt(c,`${cls.school} · HP ${cls.hp} ATK ${cls.atk}`,x+w/2,y+150,12,'#e8dfc8','center','700','Verdana,sans-serif');
-    txt(c,`DEF ${cls.def} SPD ${cls.spd} MOV ${cls.move} RNG ${cls.range}`,x+w/2,y+170,12,'#cfd8ea','center','700','Verdana,sans-serif');
-    fitTxt(c,cls.blurb,x+w/2,y+188,w-10,11,'#8a94b0');});
-  txt(c,'4 RANKS EACH: RECRUIT → VETERAN → CHAMPION → LEGEND · 4 ABILITIES EACH',
+    drawUnit(c,{uid:i+1,side:'player',hue:cls.hue,sil:cls.sil},x+40,y+98,.58,t,{shade:i%3===0});
+    fitTxt(c,cls.name.toUpperCase(),x+122,y+30,106,14,'#ffd97a');
+    txt(c,cls.school,x+122,y+52,12,'#cdbcf5','center','700','Verdana,sans-serif');
+    txt(c,`HP ${cls.hp} ATK ${cls.atk}`,x+122,y+74,12,'#e8dfc8','center','700','Verdana,sans-serif');
+    txt(c,`DEF ${cls.def} SPD ${cls.spd}`,x+122,y+94,12,'#cfd8ea','center','700','Verdana,sans-serif');
+    txt(c,`MOV ${cls.move} RNG ${cls.range}`,x+122,y+114,12,'#cfd8ea','center','700','Verdana,sans-serif');
+    fitTxt(c,cls.blurb,x+w/2,y+132,w-10,10,'#8a94b0');});
+  txt(c,'4 RANKS EACH: RECRUIT → VETERAN → CHAMPION → LEGEND · 4 ABILITIES EACH · 12 TERRAINS',
     W/2,646,15,'#cdbcf5','center','800','Verdana,sans-serif');
   specStrip(c);grain(c);
 }

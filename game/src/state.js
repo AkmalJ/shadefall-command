@@ -18,17 +18,21 @@ export function makeUnit(clsId,side,x,y,rank=0,foe=null,boss=null){
     energy:3,status:{},acted:false,alive:true,intent:null};
 }
 export function genTerrain(rng){
-  const t=[];const pool=['plain','plain','plain','forest','hill','ruin','water','fort','ember','shrine'];
+  const t=[];const pool=['plain','plain','plain','forest','hill','ruin','water','fort','ember','shrine','thorn','crystal','ash','bridge'];
   for(let y=0;y<GH;y++){t.push([]);for(let x=0;x<GW;x++){
     t[y].push((x<2||x>GW-3)?'plain':pool[Math.floor(rng()*pool.length)]);}}
   return t;
 }
-export function newBattle(seed=7,battleIdx=0,squad=null){
+export function newBattle(seed=7,battleIdx=0,squad=null,relicIds=[]){
   const rng=mulberry(seed*7919+battleIdx*131);
   const terrain=genTerrain(rng);
   const party=squad||['knight','ranger','pyro','cleric','rogue'];
   const units=[];
   party.forEach((c,i)=>units.push(makeUnit(c,'player',1,1+i,Math.min(3,Math.floor(battleIdx/6)))));
+  // relics actually apply: each owned relic buffs the whole squad
+  for(const id of relicIds){const r=RELICS.find(x=>x.id===id);if(!r)continue;
+    for(const u of units){if(r.stat==='hp'){u.maxHp+=r.amt*3;u.hp+=r.amt*3;}
+      else u[r.stat]+=r.amt;}}
   const isBoss=(battleIdx%8===7);
   const nFoe=isBoss?5:6;
   for(let i=0;i<nFoe;i++){
@@ -66,8 +70,10 @@ export function attackTiles(st,u){
   return out;
 }
 export function forecast(st,att,def,ability){
-  const shade=inShade(att.x,att.y,st.sunPhase);
-  const high=st.terrain[att.y][att.x]==='hill'?3:0;
+  const shade=inShade(att.x,att.y,st.sunPhase)||st.terrain[att.y][att.x]==='bridge';
+  const high=(st.terrain[att.y][att.x]==='hill'?3:0)
+    +(st.terrain[att.y][att.x]==='crystal'?3:0)
+    +(att.boss&&att.hp<att.maxHp/2?4:0); // boss phase II
   const cover=terrainAt(st,def.x,def.y).def;
   let dmg=Math.max(1,ability.power+att.atk-def.def-cover+high);
   if(shade)dmg*=2;
@@ -89,8 +95,10 @@ export function applyAbility(st,att,def,ability,rng=Math.random){
     let dmg=f.dmg;const crit=rng()*100<f.crit;if(crit)dmg=Math.round(dmg*1.5);
     t.hp-=dmg;if(att.side==='player')st.damageDealt+=dmg;
     ev.push({type:'hit',unit:t,from:att,amt:dmg,crit,shade:f.shade});
-    if(ability.kind==='dot'){t.status.dot=3;ev.push({type:'dot',unit:t,amt:3});}
-    if(ability.kind==='debuff'){t.status.slow=2;ev.push({type:'debuff',unit:t,amt:2});}
+    if(ability.kind==='dot'){t.status.dot=3;t.status.burn=2;ev.push({type:'dot',unit:t,amt:3});}
+    if(ability.kind==='debuff'){t.status.slow=2;t.move=Math.max(1,t.move-2);
+      if(att.cls==='frost')t.status.freeze=1;
+      ev.push({type:'debuff',unit:t,amt:2});}
     if(t.hp<=0&&t.alive){t.alive=false;t.hp=0;
       if(att.side==='player'){st.kills++;if(f.shade)st.shadeKills++;}
       ev.push({type:'death',unit:t,from:att});}
@@ -128,7 +136,10 @@ export function endTurn(st){
     for(const x of st.units){x.acted=false;x.energy=3;
       if(x.alive&&x.status.dot){x.hp-=x.status.dot;
         if(x.hp<=0){x.alive=false;x.hp=0;}}
+      if(x.alive&&x.status.burn){x.hp-=2;x.status.burn--;}
       if(x.alive&&st.terrain[x.y][x.x]==='ember')x.hp-=3;
+      if(x.alive&&st.terrain[x.y][x.x]==='ash')x.hp-=2;
+      if(x.alive&&st.terrain[x.y][x.x]==='thorn')x.hp-=2;
       if(x.alive&&st.terrain[x.y][x.x]==='shrine')x.hp=Math.min(x.maxHp,x.hp+4);
       if(x.hp<=0)x.alive=false;}
     st.order=computeOrder(st);assignIntents(st);checkOver(st);

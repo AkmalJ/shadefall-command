@@ -32,7 +32,8 @@ export const AudioSys={ctx:null,master:null,muted:false,notes:0,intensity:.5,sfx
       heal:()=>[523,.4,'sine',.09,180],death:()=>[220,.6,'sawtooth',.07,-160],
       endturn:()=>[262,.25,'triangle',.08,-60],draft:()=>[659,.35,'triangle',.09,140],
       map:()=>[392,.3,'triangle',.08,90],victory:()=>[523,.8,'triangle',.12,260],
-      defeat:()=>[196,.9,'sine',.1,-90],coin:()=>[880,.18,'square',.05,220]}[name];
+      defeat:()=>[196,.9,'sine',.1,-90],coin:()=>[880,.18,'square',.05,220],
+      poison:()=>[233,.34,'sawtooth',.06,-120],debuff:()=>[311,.3,'triangle',.07,-160]}[name];
     if(M){const[f,d,t,v,s]=M();this.tone(f,d,t,v,s);}
     if(name==='hit'||name==='shade'||name==='death')this.noise(.2,.1);},
   toggleMute(){this.muted=!this.muted;

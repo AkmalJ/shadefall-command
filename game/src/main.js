@@ -12,7 +12,7 @@ const G={seed:+(qs.get('seed')||7),scene:'title',gold:180,relics:[],squad:['knig
   muted:false,fxUnit:{},particles:[],floaters:[],shake:0,animating:false};
 window.__game=G;window.__audio=AudioSys;
 function startBattle(idx){
-  G.battleIdx=idx;G.battle=newBattle(G.seed,idx,G.squad);
+  G.battleIdx=idx;G.battle=newBattle(G.seed,idx,G.squad,G.relics);
   G.scene='battle';G.selected=currentUnit(G.battle);
   if(G.selected&&G.selected.side==='enemy')G.selected=G.battle.units.find(u=>u.side==='player');
   G.ability=ABILITIES.find(a=>a.cls===G.selected.cls);
@@ -28,15 +28,23 @@ function burst(x,y,col,n=26,pow=3){
   for(let i=0;i<n;i++){const a=Math.random()*7,v=(Math.random()*pow+.6);
     G.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.4,life:1,col,r:2+Math.random()*3});}}
 function floater(x,y,s,col='#ffd97a',size=22){G.floaters.push({x,y,s,col,size,life:1});}
+G.rings=[];
+function ring(x,y,col,maxR=64){G.rings.push({x,y,col,r:8,maxR,life:1});}
 function playEvents(ev){
   for(const e of ev){const[x,y]=iso(e.unit.x,e.unit.y);
     if(e.type==='hit'){G.fxUnit[e.unit.uid]={dx:10,dy:0,flash:6};
-      burst(x,y-46,e.shade?'#b79aff':'#ffb35c',e.shade?46:28,e.shade?4.4:3);
-      floater(x,y-104,(e.crit?'CRIT ':'')+'-'+e.amt,e.shade?'#cdbcf5':'#ffb35c',e.shade?30:23);
-      if(e.shade){G.shake=9;AudioSys.sfx('shade');}else AudioSys.sfx('hit');}
-    if(e.type==='heal'){burst(x,y-40,'#8fe388',22,2);floater(x,y-100,'+'+e.amt,'#8fe388');AudioSys.sfx('heal');}
-    if(e.type==='buff'){floater(x,y-100,'+2 DEF','#8fd0ff');AudioSys.sfx('block');}
-    if(e.type==='dot'){floater(x,y-100,'☠ POISON','#a8e063');}
+      burst(x,y-46,e.shade?'#b79aff':'#ffb35c',e.shade?64:34,e.shade?4.8:3.2);
+      ring(x,y-40,e.shade?'#b79aff':'#ffb35c',e.shade?84:52);
+      if(e.shade)ring(x,y-40,'#e2d4ff',56);
+      floater(x,y-104,(e.crit?'CRIT ':'')+'-'+e.amt,e.shade?'#cdbcf5':'#ffb35c',e.shade?32:24);
+      if(e.shade){G.shake=10;AudioSys.sfx('shade');}else AudioSys.sfx('hit');}
+    if(e.type==='heal'){burst(x,y-40,'#8fe388',30,2.2);ring(x,y-36,'#8fe388',48);
+      floater(x,y-100,'+'+e.amt,'#8fe388');AudioSys.sfx('heal');}
+    if(e.type==='buff'){ring(x,y-36,'#8fd0ff',46);
+      floater(x,y-100,'+2 DEF','#8fd0ff');AudioSys.sfx('block');}
+    if(e.type==='dot'){burst(x,y-40,'#a8e063',20,2);
+      floater(x,y-100,'☠ POISON+BURN','#a8e063');AudioSys.sfx('poison');}
+    if(e.type==='debuff'){floater(x,y-100,'SLOWED','#cdbcf5',18);AudioSys.sfx('debuff');}
     if(e.type==='counter'){floater(x,y-100,'-'+e.amt+' COUNTER','#ff9a8a',17);AudioSys.sfx('hit');}
     if(e.type==='death'){burst(x,y-40,'#e8e2f2',52,4);floater(x,y-116,'FALLEN','#fff',24);
       G.shake=Math.max(G.shake,6);AudioSys.sfx('death');}
@@ -138,9 +146,9 @@ function stage(shot){
   // compose mid-board clash inside the shade band (sunPhase 8: x+y in 7..9)
   st.sunPhase=8;st.round=3;
   const P=st.units.filter(u=>u.side==='player'),E=st.units.filter(u=>u.side==='enemy');
-  const ppos=[[3,3],[2,2],[2,6],[1,4],[4,4]];
+  const ppos=[[3,3],[1,2],[2,6],[1,4],[4,4]];
   P.forEach((u,i)=>{u.x=ppos[i][0];u.y=ppos[i][1];u.hp=Math.round(u.maxHp*(.72+i*.05));});
-  const epos=[[5,4],[6,2],[7,4],[7,2],[6,6],[8,4],[8,2]];
+  const epos=[[5,4],[7,1],[8,4],[8,2],[6,6],[9,4],[9,2]];
   E.forEach((u,i)=>{u.x=epos[i][0];u.y=epos[i][1];u.hp=Math.round(u.maxHp*.8);});
   G.selected=P[4]; // rogue in shade at 4,4 (x+y=8)
   G.ability=ABILITIES.find(a=>a.cls==='rogue'&&a.tier===3);
@@ -170,6 +178,11 @@ function loop(now){
   for(const p of G.particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.life-=.022;
     c.globalAlpha=Math.max(0,p.life);c.fillStyle=p.col;
     c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fill();}
+  c.globalAlpha=1;
+  G.rings=(G.rings||[]).filter(r=>r.life>0);
+  for(const r of G.rings){r.r+=(r.maxR-r.r)*.22;r.life-=.045;
+    c.globalAlpha=Math.max(0,r.life)*.9;c.strokeStyle=r.col;c.lineWidth=3.4;
+    c.beginPath();c.ellipse(r.x,r.y,r.r,r.r*.42,0,0,7);c.stroke();}
   c.globalAlpha=1;
   G.floaters=G.floaters.filter(f=>f.life>0);
   for(const f of G.floaters){f.y-=.8;f.life-=.014;

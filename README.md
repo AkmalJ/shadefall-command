@@ -4,8 +4,8 @@
 [![play](https://make.fun/badge-play.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600)
 [![license](https://make.fun/badge-license.svg)](./LICENSE)
 
-**Strike from the moving shadow ×2 — 48 unit forms, 48 abilities, 36 foes,
-6 bosses, 24 battles, 36 relics, 8 terrains.**
+**Strike from the moving shadow ×2 — 72 unit forms, 72 abilities, 72 foes,
+9 bosses, 24 battles, 72 relics, 12 terrains.**
 
 A turn-based tactics campaign fought under a sliding eclipse. Every round the
 shadow band moves across the isometric grid; any unit standing in shade deals
@@ -23,11 +23,12 @@ enemy intents, and climb 3 acts to the Eclipse Throne.
 
 ## Systems
 
-- 12 classes × 4 ranks = 48 unit forms, 4 abilities each (48), 6 schools.
+- 18 classes × 4 ranks = 72 unit forms, 4 abilities each (72), 6 schools.
 - Individual initiative turn order, enemy AI that hunts shade and high ground,
-  intent badges with exact incoming damage.
-- 8 terrains (forest cover, hill high ground, fort, water, ruin, ember burn,
-  shrine heal), status effects, counterattacks, AoE, heals, buffs.
+  intent badges with exact incoming damage, boss phase II below half HP.
+- 12 terrains (forest cover, hill high ground, fort, water, ruin, ember burn,
+  shrine heal, thornfield, crystal spire, ashen mire, moon bridge), poison+burn,
+  slow, freeze, counterattacks, AoE, heals, buffs. Relics buff the whole squad.
 - 24-battle branching campaign over 3 acts, boss every 8th battle, recruit
   draft 1-of-3, relics, gold, seeded runs, scored run ledger.
 - Procedural WebAudio score and per-action SFX from one chord field; mute is total.
