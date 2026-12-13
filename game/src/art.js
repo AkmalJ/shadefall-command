@@ -1,15 +1,28 @@
 // SHADEFALL COMMAND — code-drawn volumetric art. No generated assets.
 export const W=1280,H=720;
+// V14 crisp rendering (Akmal v13: field agak burik). The logical stage
+// stays 1280x720, but every bitmap — main canvas and ALL caches — is
+// rasterised at SSx and drawn at logical size, so vector edges, tile
+// texture and text supersample instead of mush. Caches MUST use
+// mkCanvas + explicit logical drawImage size, else they upscale blur.
+// Adaptive: native 1:1 on 1x displays (fast), up to 2x on hiDPI /
+// DSF-2 capture (sharp). Fixed 2x measured 22fps software raster.
+export const SS=Math.min(2,Math.max(1,globalThis.devicePixelRatio||1));
+export function mkCanvas(w,h){
+  const off=document.createElement('canvas');
+  off.width=Math.round(w*SS);off.height=Math.round(h*SS);
+  const oc=off.getContext('2d');oc.scale(SS,SS);
+  oc.imageSmoothingEnabled=true;oc.imageSmoothingQuality='high';
+  return[off,oc];}
 export function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
   c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 const _panelCache={};
 export function panel(c,x,y,w,h,fill='#2a3568',trim='#ffd97a'){
   const key=[x,y,w,h,fill,trim].join('|');
-  if(!_panelCache[key]){const off=document.createElement('canvas');
-    off.width=w+24;off.height=h+24;
-    const oc=off.getContext('2d');oc.translate(-x+12,-y+12);
+  if(!_panelCache[key]){const[off,oc]=mkCanvas(w+24,h+24);
+    oc.translate(-x+12,-y+12);
     _panelRaw(oc,x,y,w,h,fill,trim);_panelCache[key]=off;}
-  c.drawImage(_panelCache[key],x-12,y-12);}
+  c.drawImage(_panelCache[key],x-12,y-12,w+24,h+24);}
 function _panelRaw(c,x,y,w,h,fill='#2a3568',trim='#ffd97a'){
   c.save();c.shadowColor='rgba(6,4,28,.75)';c.shadowBlur=9;c.shadowOffsetY=4;
   const base=['#1a2038','#161c30','#141a2e','#1d2438'].includes(fill)?'#2f3a78':fill;
@@ -59,7 +72,7 @@ export function fitTxt(c,s,x,y,maxW,size,color,align='center'){
 const _bgCache={};
 export function backdrop(c,t=0,dark=false){
   const ck=dark?'d':'l';
-  if(_bgCache[ck]){c.drawImage(_bgCache[ck],0,0);
+  if(_bgCache[ck]){c.drawImage(_bgCache[ck],0,0,W,H);
     // rotating eclipse corona rays + drifting embers (alive, not sleepy)
     c.save();c.translate(1160,214);c.rotate(t*.12);
     for(let i=0;i<12;i++){c.rotate(Math.PI/6);
@@ -70,9 +83,9 @@ export function backdrop(c,t=0,dark=false){
     for(let i=0;i<54;i++){const x=(i*173+t*18*(1+i%3))%W,y=(i*97+Math.sin(t*1.6+i)*10)%500;
       c.globalAlpha=.45+.5*Math.abs(Math.sin(t*2.6+i));c.fillStyle=i%4?'#ffe9b8':'#ffb35c';
       c.beginPath();c.arc(x,y,i%5?1.8:2.8,0,7);c.fill();}c.globalAlpha=1;return;}
-  const off=document.createElement('canvas');off.width=W;off.height=H;
-  const oc=off.getContext('2d');_backdropDraw(oc,0,dark);_bgCache[ck]=off;
-  c.drawImage(off,0,0);return;}
+  const[off,oc]=mkCanvas(W,H);
+  _backdropDraw(oc,0,dark);_bgCache[ck]=off;
+  c.drawImage(off,0,0,W,H);return;}
 function _backdropDraw(c,t=0,dark=false){
   const g=c.createLinearGradient(0,0,0,H);
   if(dark){g.addColorStop(0,'#2b2a72');g.addColorStop(.45,'#4a3a8f');g.addColorStop(.75,'#a84a72');g.addColorStop(1,'#3a2a5e');}
@@ -115,11 +128,10 @@ function _backdropDraw(c,t=0,dark=false){
 }
 let _grain=null;
 export function grain(c){
-  if(_grain){c.drawImage(_grain,0,0);return;}
-  const off=document.createElement('canvas');off.width=W;off.height=H;
-  const oc=off.getContext('2d');oc.globalAlpha=.05;
+  if(_grain){c.drawImage(_grain,0,0,W,H);return;}
+  const[off,oc]=mkCanvas(W,H);oc.globalAlpha=.05;
   for(let i=0;i<260;i++){oc.fillStyle=i%2?'#fff':'#000';oc.fillRect((i*389)%W,(i*613)%H,2,2);}
-  _grain=off;c.drawImage(off,0,0);return;
+  _grain=off;c.drawImage(off,0,0,W,H);return;
   c.save();c.globalAlpha=.05;
   for(let i=0;i<260;i++){c.fillStyle=i%2?'#fff':'#000';
     c.fillRect((i*389)%W,(i*613)%H,2,2);}
@@ -128,10 +140,9 @@ export const TER_HUE={plain:96,forest:130,hill:64,fort:210,water:200,ruin:28,emb
 const _tileCache={};
 export function isoTile(c,cx,cy,tw,th,terrain,shade,highlight,palette='vivid'){
   const key=[terrain,shade?1:0,highlight||'',palette,tw,th].join('|');
-  if(!_tileCache[key]){const off=document.createElement('canvas');
-    off.width=tw+8;off.height=th+64;const oc=off.getContext('2d');
+  if(!_tileCache[key]){const[off,oc]=mkCanvas(tw+8,th+64);
     _isoTileRaw(oc,tw/2+4,44,tw,th,terrain,shade,highlight,palette);_tileCache[key]=off;}
-  c.drawImage(_tileCache[key],cx-tw/2-4,cy-44);}
+  c.drawImage(_tileCache[key],cx-tw/2-4,cy-44,tw+8,th+64);}
 function _isoTileRaw(c,cx,cy,tw,th,terrain,shade,highlight,palette='vivid'){
   const hue=TER_HUE[terrain]??96;
   const lift=terrain==='hill'?16:terrain==='fort'?11:terrain==='spire'?20:terrain==='ruin'?8:0;
@@ -233,8 +244,7 @@ const _spriteCache={};
 export function drawUnit(c,u,x,y,s=1,t=0,opts={}){
   const key=[u.sil,u.hue,u.side,u.boss?1:0,opts.flash?1:0].join('|');
   if(!_spriteCache[key]){
-    const off=document.createElement('canvas');off.width=220;off.height=240;
-    const oc=off.getContext('2d');
+    const[off,oc]=mkCanvas(220,240);
     _drawUnitRaw(oc,{...u,uid:3},110,224,1.6,0,{flash:opts.flash});
     _spriteCache[key]=off;}
   // small idle bob only: feet stay planted on the uniform anchor

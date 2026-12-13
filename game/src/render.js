@@ -1,5 +1,5 @@
 // SHADEFALL COMMAND — scenes. Fixed measured zones, zero overlap by design.
-import {W,H,rr,panel,txt,fitTxt,backdrop,grain,isoTile,drawUnit,hpBar,abilityIcon,TER_HUE} from './art.js';
+import {W,H,SS,mkCanvas,rr,panel,txt,fitTxt,backdrop,grain,isoTile,drawUnit,hpBar,abilityIcon,TER_HUE} from './art.js';
 import {CLASSES,ABILITIES,SPEC,ACTS,RANKS,TERRAINS,RELICS,BOSSES,mulberry} from './data.js';
 import {GW,GH,inShade,moveRange,attackTiles,forecast,currentUnit,terrainAt,schoolSynergy,genTerrain} from './state.js';
 // V8 measured zones (1280x720): topbar 0-46 · banner 16-812x54-96 ·
@@ -184,9 +184,9 @@ export function drawTitle(c,G,t){
   // flicker, bobbing heroes, menu. Keeps title at 60fps software.
   const key=G.muted?'m':'s';
   if(!_titleCache[key]){
-    const off=document.createElement('canvas');off.width=W;off.height=H;
-    _drawTitleBase(off.getContext('2d'),G);_titleCache[key]=off;}
-  c.drawImage(_titleCache[key],0,0);
+    const[off,oc]=mkCanvas(W,H);
+    _drawTitleBase(oc,G);_titleCache[key]=off;}
+  c.drawImage(_titleCache[key],0,0,W,H);
   const ex=W/2,ey=330;
   c.save();c.translate(ex,ey);c.rotate(t*.07);
   for(let i=0;i<16;i++){c.rotate(Math.PI/8);
@@ -627,13 +627,11 @@ const _sqCache={};
 export function squareTile(c,gx,gy,terrain,shade,highlight){
   const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
   const key=[BOARD,terrain,shade?1:0,highlight||'',gx,gy,cw,ch].join('|');
-  if(!_sqCache[key]){const off=document.createElement('canvas');
-    off.width=cw+4;off.height=ch+52;
-    const oc=off.getContext('2d');
+  if(!_sqCache[key]){const[off,oc]=mkCanvas(cw+4,ch+52);
     oc.translate(-(cx-cw/2)+2,-(cy-ch/2)+50);
     _squareTileRaw(oc,gx,gy,terrain,shade,highlight);
     _sqCache[key]=off;}
-  c.drawImage(_sqCache[key],cx-cw/2-2,cy-ch/2-50);}
+  c.drawImage(_sqCache[key],cx-cw/2-2,cy-ch/2-50,cw+4,ch+52);}
 function _squareTileFlatV8(c,gx,gy,terrain,shade,highlight){
   const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
   const x=cx-cw/2,y=cy-ch/2;
@@ -902,9 +900,11 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   c.fillStyle='rgba(255,248,224,.20)';c.fillRect(x,ty,2.6,ch);
   c.fillStyle='rgba(8,12,20,.30)';c.fillRect(x,ty+ch-3.4,cw,3.4);
   c.fillStyle='rgba(8,12,20,.22)';c.fillRect(x+cw-3.4,ty,3.4,ch);
-  if(shade){c.fillStyle='rgba(109,40,217,.52)';c.fillRect(x,ty,cw,ch);
+  // V14: thinner shade wash — band reads by border+wash, tile texture
+  // underneath stays crisp instead of milky (burik).
+  if(shade){c.fillStyle='rgba(109,40,217,.38)';c.fillRect(x,ty,cw,ch);
     const sg=c.createLinearGradient(x,ty,x+cw,ty+ch);
-    sg.addColorStop(0,'rgba(216,180,254,.30)');sg.addColorStop(1,'rgba(88,28,180,.12)');
+    sg.addColorStop(0,'rgba(216,180,254,.16)');sg.addColorStop(1,'rgba(88,28,180,.06)');
     c.fillStyle=sg;c.fillRect(x,ty,cw,ch);}
   if(highlight){c.fillStyle=highlight;c.fillRect(x,ty,cw,ch);}
   c.restore();
@@ -1231,13 +1231,12 @@ let BG='horizon';
 function drawScenery(c,t,bg){
   BG=bg||'horizon';
   const key=BOARD+'|'+BG;
-  if(_sceneryCache[key]){c.drawImage(_sceneryCache[key],0,0);return;}
-  const off=document.createElement('canvas');off.width=W;off.height=H;
-  const oc=off.getContext('2d');
+  if(_sceneryCache[key]){c.drawImage(_sceneryCache[key],0,0,W,H);return;}
+  const[off,oc]=mkCanvas(W,H);
   if(BG==='courtyard')_sceneryCourtyard(oc);
   else if(BG==='meadow')_drawSceneryRaw(oc,t);
   else _sceneryHorizon(oc);
-  _sceneryCache[key]=off;c.drawImage(off,0,0);}
+  _sceneryCache[key]=off;c.drawImage(off,0,0,W,H);}
 // Shared scenery painters: layered pine, faceted rock, grass tuft.
 function pineTree(c,x,y,s,lit='#2fae5c',dark='#17603e'){
   c.beginPath();c.ellipse(x-8*s,y+3*s,20*s,5*s,-.12,0,7);
@@ -1442,9 +1441,8 @@ export function drawBattle(c,G,t){
   const boardKey=[BOARD,G.bg||'horizon',st.sunPhase,st.terrain.flat().join(','),
     [...moves.keys()].join(';'),atk.join(';')].join('|');
   const realC=c;let boardOff=null;
-  if(_boardCache[boardKey])c.drawImage(_boardCache[boardKey],0,0);
-  else{boardOff=document.createElement('canvas');
-    boardOff.width=W;boardOff.height=H;c=boardOff.getContext('2d');
+  if(_boardCache[boardKey])c.drawImage(_boardCache[boardKey],0,0,W,H);
+  else{let boardCtx;[boardOff,boardCtx]=mkCanvas(W,H);c=boardCtx;
   // ---- static board layer (skipped on cache hit) ----
   if(square||BOARD==='calm'||BOARD==='wide')drawScenery(c,t,G.bg);
   else drawValley(c,G,t,G.comp||'a');
@@ -1534,7 +1532,7 @@ export function drawBattle(c,G,t){
     let hl=null;
     // range wash stays light so terrain identity still reads under it;
     // the white inner border carries the move/strike meaning
-    if(moves.has(gx+','+gy))hl='rgba(0,210,255,.17)';
+    if(moves.has(gx+','+gy))hl='rgba(0,210,255,.10)';
     if(atk.includes(gx+','+gy)&&st.units.some(u=>u.alive&&u.side==='enemy'&&u.x===gx&&u.y===gy))
       hl='rgba(255,64,64,.40)';
     if(square)squareTile(c,gx,gy,st.terrain[gy][gx],
@@ -1603,7 +1601,7 @@ export function drawBattle(c,G,t){
       if(!inShade(gx,gy,sp))continue;
       const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
       const lf=TER_LIFT[st.terrain[gy][gx]]??3;
-      c.globalAlpha=.30+.12*Math.sin(t*2.6+gx*.7);
+      c.globalAlpha=.20+.08*Math.sin(t*2.6+gx*.7);
       c.fillStyle='#a855f7';
       c.fillRect(cx-cw/2+2,cy-ch/2-lf+2,cw-4,ch-4);
       c.globalAlpha=.95;c.strokeStyle='#e9d5ff';c.lineWidth=2.4;
@@ -1617,7 +1615,7 @@ export function drawBattle(c,G,t){
     c.beginPath();c.arc(px+((gx*29)%40)-20,py-6+((gy*17)%14),2.2,0,7);c.fill();}
   c.restore();
   if(boardOff){_boardCache[boardKey]=boardOff;
-    realC.drawImage(boardOff,0,0);c=realC;}}
+    realC.drawImage(boardOff,0,0,W,H);c=realC;}}
   // ---- end static board layer ----
   // V12 ambient life over the field (Akmal v11: sepi): drifting
   // embers, shade motes and pollen on the wind, corner torch glow
@@ -1626,7 +1624,7 @@ export function drawBattle(c,G,t){
   // sprite, HP bar or intent chip.
   if(square){
     c.save();c.beginPath();c.rect(128,118,1024,436);c.clip();
-    for(let i=0;i<52;i++){
+    for(let i=0;i<30;i++){
       const speed=14+(i%5)*7;
       const px=128+((i*197+t*speed)%1024);
       const py=150+((i*149)%380)+Math.sin(t*1.7+i*2.3)*13;
@@ -1870,9 +1868,9 @@ function mapLandmark(c,kind,x,y,s=1){
   c.restore();}
 const _sceneCache={};
 function cachedScene(c,key,raw,G,t){
-  if(_sceneCache[key]){c.drawImage(_sceneCache[key],0,0);return;}
-  const off=document.createElement('canvas');off.width=W;off.height=H;
-  raw(off.getContext('2d'),G,t);_sceneCache[key]=off;c.drawImage(off,0,0);}
+  if(_sceneCache[key]){c.drawImage(_sceneCache[key],0,0,W,H);return;}
+  const[off,oc]=mkCanvas(W,H);
+  raw(oc,G,t);_sceneCache[key]=off;c.drawImage(off,0,0,W,H);}
 export function drawMap(c,G,t){
   cachedScene(c,['map',G.seed,G.battlesWon,G.battleIdx,G.gold,
     G.squad.join(','),G.relics.length].join('|'),drawMapRaw,G,t);

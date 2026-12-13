@@ -4,7 +4,12 @@ import {newBattle,currentUnit,moveRange,applyAbility,endTurn,aiAct,forecast,
   inShade,campaignMap,scoreRun,unitAt} from './state.js';
 import {drawTitle,drawBattle,drawMap,drawCodex,drawDraft,drawEvent,drawEnd,iso,TW,TH} from './render.js';
 import {AudioSys} from './audio.js';
-const cv=document.getElementById('cv'),c=cv.getContext('2d');
+import {SS} from './art.js';
+const cv=document.getElementById('cv');
+cv.width=1280*SS;cv.height=720*SS;
+const c=cv.getContext('2d');
+// V14 supersample: backing store SSx, logical stage 1280x720.
+c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
 const qs=new URLSearchParams(location.search);
 const G={seed:+(qs.get('seed')||7),scene:'title',gold:180,relics:[],squad:['knight','ranger','pyro','cleric','rogue'],
   ranks:[0,0,0,0,0],battleIdx:0,battlesWon:0,totalShadeKills:0,campaignWon:false,score:0,
@@ -185,6 +190,7 @@ import('./state.js').then(m=>{window.__state=m;
 let frames=0,fpsT=performance.now();window.__fps=0;
 function loop(now){
   const t=now/1000;
+  c.setTransform(SS,0,0,SS,0,0);
   c.save();
   if(G.shake>0){c.translate((Math.random()-.5)*G.shake,(Math.random()-.5)*G.shake);
     G.shake*=.86;if(G.shake<.4)G.shake=0;}
