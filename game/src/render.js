@@ -1,7 +1,7 @@
 // SHADEFALL COMMAND — scenes. Fixed measured zones, zero overlap by design.
 import {W,H,rr,panel,txt,fitTxt,backdrop,grain,isoTile,drawUnit,hpBar,abilityIcon,TER_HUE} from './art.js';
-import {CLASSES,ABILITIES,SPEC,ACTS,RANKS,TERRAINS,RELICS,BOSSES} from './data.js';
-import {GW,GH,inShade,moveRange,attackTiles,forecast,currentUnit,terrainAt,schoolSynergy} from './state.js';
+import {CLASSES,ABILITIES,SPEC,ACTS,RANKS,TERRAINS,RELICS,BOSSES,mulberry} from './data.js';
+import {GW,GH,inShade,moveRange,attackTiles,forecast,currentUnit,terrainAt,schoolSynergy,genTerrain} from './state.js';
 // V8 measured zones (1280x720): topbar 0-46 · banner 16-812x54-96 ·
 // turn 828-1264x54-96 · WORLD STAGE 0-1280x104-552 · forecast
 // 16-316x560-684 · abilities 332-964x560-684 · plan 980-1264x560-684 ·
@@ -167,42 +167,190 @@ function topbar(c,G,label){
     txt(c,v,cx+w-10,24,14,col,'right','900','Verdana,sans-serif');
     cx+=w+8;}
   c.restore();}
+// V12 TITLE — dedicated scene (Akmal: title di video ga berubah,
+// masih sama aja). Not gameplay + words: a giant eclipse hangs over
+// a stone arena terrace, the violet shade band cuts diagonally
+// across the ground with the rogue standing in it, heroes stand
+// large in the foreground, the boss looms in the back right.
+// Zones: crest/tagline 18-64 · SHADEFALL 78-168 · COMMAND 176-212 ·
+// twist strip 224-258 · depth chips 266-298 · heroes ground 330-652 ·
+// menu 596-652 · controls 664-684 · spec 692-720. Menu is real:
+// BEGIN (Enter/click) and CODEX (C/click); first click/key anywhere
+// starts the music (main.js AudioSys.start on pointerdown/keydown).
+const _titleCache={};
 export function drawTitle(c,G,t){
-  backdrop(c,t);
-  // foreground terrace
-  c.fillStyle='#2c2a6e';c.fillRect(0,560,W,160);
-  c.fillStyle='#ffd97a';c.fillRect(0,560,W,3);
-  for(let i=0;i<16;i++){c.fillStyle=i%2?'#37377e':'#45459e';
-    c.beginPath();c.moveTo(i*80,720);c.lineTo(i*80+40,560);c.lineTo(i*80+120,560);c.lineTo(i*80+80,720);c.fill();}
-  // title treatment: emblem crest, extruded gold display type,
-  // letterspaced subtitle between gold rules with diamond stops
-  eclipseEmblem(c,W/2,66,26);
-  rr(c,W/2-252,104,504,30,15);c.fillStyle='rgba(12,8,38,.55)';c.fill();
-  c.strokeStyle='rgba(255,217,122,.6)';c.lineWidth=1.4;c.stroke();
-  txt(c,'THE ECLIPSE MOVES · STRIKE FROM ITS SHADOW',W/2,120,15,'#ffe6b0',
-    'center','900','Verdana,sans-serif');
-  displayText(c,'SHADEFALL',W/2,182,92);
-  c.fillStyle='#ffd97a';
-  c.fillRect(W/2-330,224,196,3);c.fillRect(W/2+134,224,196,3);
-  for(const dx of[-342,342]){c.save();c.translate(W/2+dx,225.5);
-    c.rotate(Math.PI/4);c.fillRect(-6,-6,12,12);c.restore();}
-  displayText(c,'C O M M A N D',W/2,226,34,'center',
-    ['#ffffff','#f3e9d2','#c9b48a']);
-  panel(c,340,254,600,58,'#1d2438');
-  txt(c,'Every round the eclipse shadow slides across the grid.',W/2,274,17,'#f3e9d2','center');
-  txt(c,'Units standing in shade strike ×2 with 50% crit. Plan the shadow.',W/2,296,17,'#cdbcf5','center');
-  // hero squad lineup on terrace
-  const squad=['knight','ranger','pyro','rogue','paladin'];
-  squad.forEach((id,i)=>{const cls=CLASSES.find(x=>x.id===id);
-    drawUnit(c,{uid:i+1,side:'player',hue:cls.hue,sil:cls.sil},430+i*105,548,1.25,t,
-      {shade:i===3});});
-  const foe=CLASSES.find(x=>x.id==='assassin');
-  drawUnit(c,{uid:9,side:'enemy',hue:300,sil:foe.sil,boss:true},1010,548,1.35,t,{shade:true});
-  panel(c,430,596,420,52,'#5a2c1c','#ffb35c');
-  txt(c,'▶  ENTER — BEGIN THE CAMPAIGN',W/2,622,21,'#ffe6b0','center','900','Verdana,sans-serif');
-  txt(c,'Click unit → blue tiles move → red tiles strike · 1-4 abilities · Space end turn · C codex',
-    W/2,672,14,'#cfd8ea','center','700','Verdana,sans-serif');
+  // static base cached (sky/eclipse/terrace/title/chips); dynamic
+  // layer every frame: rotating corona, shade sparkles, torch
+  // flicker, bobbing heroes, menu. Keeps title at 60fps software.
+  const key=G.muted?'m':'s';
+  if(!_titleCache[key]){
+    const off=document.createElement('canvas');off.width=W;off.height=H;
+    _drawTitleBase(off.getContext('2d'),G);_titleCache[key]=off;}
+  c.drawImage(_titleCache[key],0,0);
+  const ex=W/2,ey=330;
+  c.save();c.translate(ex,ey);c.rotate(t*.07);
+  for(let i=0;i<16;i++){c.rotate(Math.PI/8);
+    const rg=c.createLinearGradient(120,0,300,0);
+    rg.addColorStop(0,'rgba(255,205,110,.4)');
+    rg.addColorStop(1,'rgba(255,140,60,0)');
+    c.fillStyle=rg;c.beginPath();
+    c.moveTo(118,-11);c.lineTo(300,0);c.lineTo(118,11);
+    c.closePath();c.fill();}
+  c.restore();
+  for(let i=0;i<16;i++){
+    const px=600+((i*67)%300)+Math.sin(t*2+i)*8;
+    const py=470+((i*53)%160);
+    c.globalAlpha=.4+.6*Math.abs(Math.sin(t*3.2+i*1.8));
+    c.fillStyle=i%3?'#f3e9ff':'#ffd97a';
+    c.beginPath();c.arc(px,py,2.6,0,7);c.fill();}
+  c.globalAlpha=1;
+  for(const[px,py]of[[330,452],[950,452],[150,640],[1130,640]]){
+    c.fillStyle='#3a2a18';c.fillRect(px-3,py-30,6.4,32);
+    const fl=1+.2*Math.sin(t*7.4+px);
+    const fg=c.createRadialGradient(px,py-42,1,px,py-42,24*fl);
+    fg.addColorStop(0,'rgba(255,230,170,.98)');
+    fg.addColorStop(.45,'rgba(255,150,60,.75)');
+    fg.addColorStop(1,'rgba(255,120,40,0)');
+    c.fillStyle=fg;c.beginPath();c.arc(px,py-42,24*fl,0,7);c.fill();}
+  const back=['ranger','pyro','cleric','paladin'];
+  back.forEach((id,i)=>{const cls=CLASSES.find(x=>x.id===id);
+    drawUnit(c,{uid:i+11,side:'player',hue:cls.hue,sil:cls.sil},
+      452+i*96,552,.98,t,{shade:i===2});});
+  const boss=CLASSES.find(x=>x.id==='assassin');
+  drawUnit(c,{uid:19,side:'enemy',hue:300,sil:boss.sil,boss:true},
+    1106,584,1.28,t,{shade:true});
+  const knight=CLASSES.find(x=>x.id==='knight');
+  drawUnit(c,{uid:1,side:'player',hue:knight.hue,sil:knight.sil},
+    258,584,1.72,t,{});
+  const rogue=CLASSES.find(x=>x.id==='rogue');
+  drawUnit(c,{uid:2,side:'player',hue:rogue.hue,sil:rogue.sil},
+    884,584,1.62,t,{shade:true});
+  txt(c,'◆ IN SHADE — STRIKE ×2 ◆',884,428,16,'#e9d5ff','center','900',
+    'Verdana,sans-serif');
+  // menu: real buttons, measured zones (main.js click targets match)
+  panel(c,420,596,440,56,'#8a3a1c','#ffb35c');
+  txt(c,'▶  BEGIN THE CAMPAIGN  [ENTER]',W/2,625,21,'#ffe6b0','center','900',
+    'Verdana,sans-serif');
+  panel(c,876,596,168,56,'#2a3568');
+  txt(c,'CODEX  [C]',960,625,17,'#e2e8ff','center','900','Verdana,sans-serif');
+  panel(c,236,596,168,56,'#2a3568');
+  txt(c,G.muted?'SOUND OFF [M]':'SOUND ON [M]',320,625,15,'#e2e8ff','center',
+    '900','Verdana,sans-serif');
+  rr(c,W/2-430,660,860,27,13);c.fillStyle='rgba(12,8,38,.72)';c.fill();
+  c.strokeStyle='rgba(255,217,122,.45)';c.lineWidth=1.2;c.stroke();
+  txt(c,'Click unit → blue tiles move → red tiles strike · 1-4 abilities · Space end turn · first click starts the music',
+    W/2,674,14,'#e8dfc8','center','700','Verdana,sans-serif');
   specStrip(c);grain(c);
+}
+function _drawTitleBase(c,G){
+  const t=0;
+  // dedicated sky (not the shared backdrop: its corner eclipse would
+  // double the giant centre eclipse). Gradient dusk, star/ember
+  // field, two mountain layers, castle silhouettes at the edges.
+  const sky=c.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#2b2a72');sky.addColorStop(.42,'#5e3a9e');
+  sky.addColorStop(.72,'#c85a72');sky.addColorStop(1,'#3a2a5e');
+  c.fillStyle=sky;c.fillRect(0,0,W,H);
+  for(let i=0;i<90;i++){const x=(i*173)%W,y=(i*97)%430;
+    c.globalAlpha=.3+.55*Math.abs(Math.sin(t*2.2+i*1.7));
+    c.fillStyle=i%4?'#ffe9b8':'#ffb35c';
+    c.beginPath();c.arc(x,y,i%5?1.7:2.6,0,7);c.fill();}
+  c.globalAlpha=1;
+  for(const[col,base,amp]of[['#4a4a9e',330,58],['#33336e',420,76]]){
+    c.beginPath();c.moveTo(0,H);
+    for(let x=0;x<=W;x+=40)
+      c.lineTo(x,base-Math.abs(Math.sin(x*.008+base))*amp-Math.sin(x*.02)*14);
+    c.lineTo(W,H);c.closePath();c.fillStyle=col;c.fill();
+    c.strokeStyle='rgba(255,220,170,.45)';c.lineWidth=2;c.stroke();}
+  c.fillStyle='#1d1a4a';
+  for(const[bx,bw,bh]of[[36,64,210],[118,42,150],[1176,44,160],[1232,34,116]]){
+    c.fillRect(bx,560-bh,bw,bh);
+    for(let i=0;i<bw;i+=14)c.fillRect(bx+i,548-bh,8,14);
+    c.beginPath();c.moveTo(bx-4,548-bh);c.lineTo(bx+bw/2,500-bh);
+    c.lineTo(bx+bw+4,548-bh);c.fill();
+    c.fillStyle='rgba(255,190,90,.92)';
+    for(let wy=560-bh+28;wy<540;wy+=36)c.fillRect(bx+bw/2-3,wy,6,9);
+    c.fillStyle='#1d1a4a';}
+  // giant eclipse centre stage, corona slowly rotating
+  const ex=W/2,ey=330;
+  const halo=c.createRadialGradient(ex,ey,30,ex,ey,330);
+  halo.addColorStop(0,'rgba(255,232,170,.95)');
+  halo.addColorStop(.38,'rgba(255,165,75,.42)');
+  halo.addColorStop(1,'rgba(255,120,50,0)');
+  c.fillStyle=halo;c.fillRect(ex-340,ey-340,680,680);
+  const sunG=c.createRadialGradient(ex-42,ey-52,14,ex,ey,132);
+  sunG.addColorStop(0,'#fff6da');sunG.addColorStop(.55,'#ffd97a');
+  sunG.addColorStop(1,'#e89a3c');
+  c.beginPath();c.arc(ex,ey,128,0,7);c.fillStyle=sunG;c.fill();
+  c.beginPath();c.arc(ex-54,ey-26,118,0,7);
+  c.fillStyle='#3a2a72';c.fill();
+  c.beginPath();c.arc(ex,ey,128,0,7);
+  c.strokeStyle='#fff3d0';c.lineWidth=5;c.stroke();
+  c.beginPath();c.arc(ex+66,ey-66,17,0,7);
+  c.fillStyle='#ffffff';c.fill();
+  // arena terrace: perspective stone field, grid lines, shade band
+  c.save();c.beginPath();
+  c.moveTo(120,652);c.lineTo(330,452);c.lineTo(950,452);c.lineTo(1160,652);
+  c.closePath();c.clip();
+  const tg=c.createLinearGradient(0,452,0,652);
+  tg.addColorStop(0,'#4a7a52');tg.addColorStop(.5,'#38684a');
+  tg.addColorStop(1,'#22452f');
+  c.fillStyle=tg;c.fillRect(0,452,W,200);
+  // checker of meadow slabs in perspective rows
+  for(let r=0;r<5;r++){const y0=452+r*40;
+    for(let i=0;i<12;i++){if((i+r)%2)continue;
+      c.fillStyle='rgba(255,250,200,.10)';
+      const spread=330-(y0-452)*1.05;
+      c.fillRect(spread+i*(W-2*spread)/12,y0,(W-2*spread)/12,40);}}
+  c.strokeStyle='rgba(16,26,20,.55)';c.lineWidth=2;
+  for(let r=0;r<=5;r++){c.beginPath();
+    c.moveTo(330-r*42,452+r*40);c.lineTo(950+r*42,452+r*40);c.stroke();}
+  for(let i=0;i<=10;i++){c.beginPath();
+    c.moveTo(330+i*62,452);c.lineTo(120+i*104,652);c.stroke();}
+  // the shade band itself, diagonal across the terrace, pulsing
+  c.globalAlpha=.62+.13*Math.sin(t*2.6);
+  const bg2=c.createLinearGradient(520,452,880,652);
+  bg2.addColorStop(0,'#d8b4fe');bg2.addColorStop(.55,'#8b3fe0');
+  bg2.addColorStop(1,'#5e28a8');
+  c.fillStyle=bg2;c.beginPath();
+  c.moveTo(560,452);c.lineTo(760,452);c.lineTo(980,652);c.lineTo(720,652);
+  c.closePath();c.fill();c.globalAlpha=1;
+  c.strokeStyle='rgba(243,233,255,.9)';c.lineWidth=3;
+  c.beginPath();c.moveTo(560,452);c.lineTo(720,652);
+  c.moveTo(760,452);c.lineTo(980,652);c.stroke();
+  c.restore();
+  // terrace rim + corner torches
+  c.beginPath();c.moveTo(120,652);c.lineTo(330,452);c.lineTo(950,452);
+  c.lineTo(1160,652);c.closePath();
+  c.strokeStyle='#ffd97a';c.lineWidth=3.4;c.stroke();
+  c.strokeStyle='rgba(255,246,220,.6)';c.lineWidth=1.4;
+  c.beginPath();c.moveTo(132,644);c.lineTo(338,460);c.lineTo(942,460);
+  c.lineTo(1148,644);c.stroke();
+  // title treatment over the eclipse
+  eclipseEmblem(c,W/2,40,21);
+  rr(c,W/2-272,66,544,30,15);c.fillStyle='rgba(12,8,38,.6)';c.fill();
+  c.strokeStyle='rgba(255,217,122,.65)';c.lineWidth=1.4;c.stroke();
+  txt(c,'THE ECLIPSE MOVES · STRIKE FROM ITS SHADOW',W/2,82,15,'#ffe6b0',
+    'center','900','Verdana,sans-serif');
+  displayText(c,'SHADEFALL',W/2,140,96);
+  c.fillStyle='#ffd97a';
+  c.fillRect(W/2-342,182,204,3);c.fillRect(W/2+138,182,204,3);
+  for(const dx of[-354,354]){c.save();c.translate(W/2+dx,183.5);
+    c.rotate(Math.PI/4);c.fillRect(-6,-6,12,12);c.restore();}
+  displayText(c,'C O M M A N D',W/2,184,34,'center',
+    ['#ffffff','#f3e9d2','#c9b48a']);
+  // twist strip + depth chips: the system and its size, one glance
+  panel(c,330,212,620,44,'#3a2470','#d8b4fe');
+  txt(c,'Every round the shadow slides. Stand in shade: DMG ×2 · CRIT 50%.',
+    W/2,235,16.5,'#f3e9ff','center','800','Verdana,sans-serif');
+  const chips=[`${SPEC.forms} UNIT FORMS`,`${SPEC.abilities} ABILITIES`,
+    `${SPEC.foes} FOES`,`${SPEC.bosses} BOSSES`,`${SPEC.battles} BATTLES`,
+    `${SPEC.relics} RELICS`];
+  chips.forEach((s,i)=>{const x=252+i*132;
+    rr(c,x,264,124,30,9);c.fillStyle='rgba(20,16,52,.92)';c.fill();
+    c.strokeStyle='#ffd97a';c.lineWidth=1.8;c.stroke();
+    c.fillStyle='rgba(255,246,220,.28)';c.fillRect(x+8,266,108,2);
+    txt(c,s,x+62,280,12.5,'#ffe6b0','center','900','Verdana,sans-serif');});
 }
 function turnOrder(c,G,t){
   const st=G.battle;
@@ -344,7 +492,10 @@ function terrainLegend(c,G){
     c.fillStyle=`hsl(${z.col[0]} ${z.col[1]}% ${z.col[2]}%)`;
     rr(c,x,559,20,14,3);c.fill();
     c.strokeStyle='rgba(255,246,220,.8)';c.lineWidth=1.1;c.stroke();
-    fitTxt(c,`${z.code} ${z.name.toUpperCase()} ${z.label}`,
+    // crowded boards (8+ terrains present) drop the long name so
+    // code + effect never clips at the strip edge
+    fitTxt(c,present.length>7?`${z.code} ${z.label}`
+      :`${z.code} ${z.name.toUpperCase()} ${z.label}`,
       x+24+(cw-28)/2,566,cw-30,11,'#f3e9d2');});
 }
 // Bottom strip zones: forecast 16-316 · abilities 332-964 · plan 980-1264,
@@ -773,7 +924,66 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   c.save();c.translate(cx,cy+9-lift);c.scale(.76,.76);
   c.beginPath();c.ellipse(-9,4,30,7,-.1,0,7);
   c.fillStyle='rgba(10,16,14,.38)';c.fill();
-  if(terrain==='forest'||terrain==='grove'){
+  if(terrain==='plain'){
+    // V12 meadow dressing (Akmal v11: field sepi): every plain cell
+    // carries seeded life at its edges — flower drifts, tall tufts,
+    // a faceted rock, mushrooms, a worn dirt patch — kept clear of
+    // the centre anchor so units still plant cleanly and the tile
+    // identity (mow stripes) still reads under it.
+    const spots=[[-38,2],[-26,-6],[30,-4],[40,3],[-12,7],[18,8]];
+    for(let i=0;i<4;i++){const[dx,dy]=spots[(rnd()*spots.length)|0];
+      const kind=rnd();
+      if(kind<.38){ // flower drift: stems + bright heads
+        c.strokeStyle='rgba(24,90,40,.85)';c.lineWidth=1.7;c.lineCap='round';
+        for(let k=0;k<4;k++){const fx=dx-7+k*4.6,fh=9+rnd()*7;
+          c.beginPath();c.moveTo(fx,dy);c.quadraticCurveTo(fx+1,dy-fh*.6,fx+2,dy-fh);
+          c.stroke();
+          const cols=['#ff9ac2','#ffd97a','#f3e9ff','#ff8a6b'];
+          c.beginPath();c.arc(fx+2,dy-fh,3.1,0,7);
+          c.fillStyle=cols[(rnd()*4)|0];c.fill();
+          c.beginPath();c.arc(fx+1.2,dy-fh-1,1.2,0,7);
+          c.fillStyle='#fff8e6';c.fill();}}
+      else if(kind<.66){ // tall grass tuft, lit + shaded blades
+        c.lineCap='round';
+        for(let k=0;k<6;k++){const bx=dx-8+k*3.4,bh=13+rnd()*9;
+          c.strokeStyle=k%2?'rgba(170,240,150,.9)':'rgba(28,110,52,.9)';
+          c.lineWidth=2.1;c.beginPath();c.moveTo(bx,dy);
+          c.quadraticCurveTo(bx+1.6,dy-bh*.6,bx+4.4,dy-bh);c.stroke();}}
+      else if(kind<.84){ // faceted meadow rock with moss cap
+        const s=.7+rnd()*.6;
+        c.beginPath();c.moveTo(dx-11*s,dy);c.lineTo(dx-4*s,dy-12*s);
+        c.lineTo(dx+6*s,dy-14*s);c.lineTo(dx+12*s,dy);c.closePath();
+        c.fillStyle='#6a6a9e';c.fill();
+        c.beginPath();c.moveTo(dx-4*s,dy-12*s);c.lineTo(dx+6*s,dy-14*s);
+        c.lineTo(dx+4*s,dy);c.lineTo(dx-5*s,dy);c.closePath();
+        c.fillStyle='rgba(255,240,200,.34)';c.fill();
+        c.beginPath();c.ellipse(dx-4*s,dy-10*s,6*s,2.4*s,-.25,0,7);
+        c.fillStyle='rgba(90,190,100,.75)';c.fill();}
+      else{ // mushroom pair + dirt patch
+        c.beginPath();c.ellipse(dx,dy+1,13,3.6,0,0,7);
+        c.fillStyle='rgba(122,92,56,.5)';c.fill();
+        for(const[mx,ms]of[[-4,1],[5,.72]]){
+          c.fillStyle='#f3e9d2';c.fillRect(dx+mx-1.8*ms,dy-7*ms,3.6*ms,7*ms);
+          c.beginPath();c.ellipse(dx+mx,dy-7*ms,6.4*ms,4*ms,0,Math.PI,0);
+          c.fillStyle='#c23b4e';c.fill();
+          c.fillStyle='#fff3d0';
+          for(const[ox,oy]of[[-2.6,-9.4],[1.8,-10.6],[3.6,-8.2]]){
+            c.beginPath();c.arc(dx+mx+ox*ms,dy+oy*ms,1.15*ms,0,7);c.fill();}}}}
+    // one proud landmark dressing on ~1 in 7 plain cells: war banner
+    // stake or standing stone, at the back edge, never centre
+    if(rnd()<.15){
+      if(rnd()<.5){c.fillStyle='#3a2a18';c.fillRect(-40,-34,3.6,36);
+        c.beginPath();c.moveTo(-36,-34);c.lineTo(-16,-29);c.lineTo(-36,-22);
+        c.closePath();c.fillStyle='#7a2c8f';c.fill();
+        c.beginPath();c.arc(-31,-28,3.4,0,7);c.fillStyle='#ffd97a';c.fill();
+        c.beginPath();c.arc(-32.6,-29.2,3,0,7);c.fillStyle='#7a2c8f';c.fill();}
+      else{c.beginPath();c.moveTo(32,2);c.lineTo(34,-24);c.lineTo(42,-28);
+        c.lineTo(46,2);c.closePath();c.fillStyle='#7e7eb2';c.fill();
+        c.beginPath();c.moveTo(38,-26);c.lineTo(42,-28);c.lineTo(46,2);
+        c.lineTo(40,2);c.closePath();c.fillStyle='rgba(255,240,200,.3)';c.fill();
+        c.strokeStyle='rgba(20,20,50,.55)';c.lineWidth=1.4;
+        c.beginPath();c.moveTo(36,-16);c.lineTo(44,-18);c.stroke();}}}
+  else if(terrain==='forest'||terrain==='grove'){
     for(const[ox,s]of[[-24,.9],[0,1.15],[24,.85]]){
       c.fillStyle='#3a2a18';c.fillRect(ox-2.4*s,-9*s,5.4*s,11*s);
       c.fillStyle='rgba(255,230,190,.4)';c.fillRect(ox+1.2*s,-9*s,1.8*s,11*s);
@@ -1366,6 +1576,41 @@ export function drawBattle(c,G,t){
   if(boardOff){_boardCache[boardKey]=boardOff;
     realC.drawImage(boardOff,0,0);c=realC;}}
   // ---- end static board layer ----
+  // V12 ambient life over the field (Akmal v11: sepi): drifting
+  // embers, shade motes and pollen on the wind, corner torch glow
+  // flickering live, birds crossing the side sky. Deterministic in t,
+  // clipped to the arena, drawn under the units so nothing covers a
+  // sprite, HP bar or intent chip.
+  if(square){
+    c.save();c.beginPath();c.rect(128,118,1024,436);c.clip();
+    for(let i=0;i<52;i++){
+      const speed=14+(i%5)*7;
+      const px=128+((i*197+t*speed)%1024);
+      const py=150+((i*149)%380)+Math.sin(t*1.7+i*2.3)*13;
+      const tw=.35+.65*Math.abs(Math.sin(t*2.9+i*1.7));
+      c.globalAlpha=.75*tw;
+      c.fillStyle=i%5===0?'#d8b4fe':i%5===1?'#ffb35c':i%5===2?'#ffe9b8':'#b8f0c8';
+      c.beginPath();c.arc(px,py,i%4===0?2.7:1.8,0,7);c.fill();
+      if(i%4===0){c.globalAlpha=.22*tw;
+        c.beginPath();c.arc(px,py,6.4,0,7);c.fill();}}
+    c.globalAlpha=1;
+    for(const[px,py]of boardCorners()){
+      const fl=1+.22*Math.sin(t*7.3+px*1.7);
+      const fg=c.createRadialGradient(px,py-24,1,px,py-24,26*fl);
+      fg.addColorStop(0,'rgba(255,230,170,.55)');
+      fg.addColorStop(.5,'rgba(255,150,60,.22)');
+      fg.addColorStop(1,'rgba(255,120,40,0)');
+      c.fillStyle=fg;c.beginPath();c.arc(px,py-24,26*fl,0,7);c.fill();}
+    c.restore();
+    // birds in the side sky gaps, never over the board or banner
+    c.strokeStyle='rgba(30,22,64,.85)';c.lineWidth=2.2;c.lineCap='round';
+    for(let i=0;i<6;i++){
+      const bx=(i<3?18:1166)+((t*22+i*37)%92);
+      const by=168+i*34+Math.sin(t*2.2+i*1.9)*7;
+      const flap=Math.sin(t*9+i*2.1)*4.4;
+      c.beginPath();c.moveTo(bx-8,by+flap);
+      c.quadraticCurveTo(bx-3,by-3,bx,by);
+      c.quadraticCurveTo(bx+3,by-3,bx+8,by+flap);c.stroke();}}
   // units sorted by depth
   const sorted=[...st.units].filter(u=>u.alive).sort((a,b)=>(a.x+a.y)-(b.x+b.y));
   for(const u of sorted){
@@ -1583,7 +1828,36 @@ function cachedScene(c,key,raw,G,t){
   raw(off.getContext('2d'),G,t);_sceneCache[key]=off;c.drawImage(off,0,0);}
 export function drawMap(c,G,t){
   cachedScene(c,['map',G.seed,G.battlesWon,G.battleIdx,G.gold,
-    G.squad.join(','),G.relics.length].join('|'),drawMapRaw,G,t);}
+    G.squad.join(','),G.relics.length].join('|'),drawMapRaw,G,t);
+  // V12 living overlay: the cached world stays fast, but clouds,
+  // birds, embers and the current-node pulse move every frame —
+  // the map is alive in video, not a frozen painting.
+  c.save();c.beginPath();c.rect(0,104,W,448);c.clip();
+  for(let i=0;i<7;i++){const cx=((i*263+t*16)%1420)-70,cy=152+(i%3)*36;
+    c.fillStyle='rgba(255,244,230,.36)';
+    for(const[ox,r]of[[-34,17],[0,24],[36,18]]){
+      c.beginPath();c.ellipse(cx+ox,cy,r*1.5,r*.55,0,0,7);c.fill();}
+    c.fillStyle='rgba(120,90,140,.20)';
+    c.beginPath();c.ellipse(cx+4,cy+9,44,9,0,0,7);c.fill();}
+  c.strokeStyle='rgba(24,18,48,.8)';c.lineWidth=2.2;c.lineCap='round';
+  for(let i=0;i<9;i++){const bx=70+((i*157+t*26)%1140),
+      by=180+((i*53)%104)+Math.sin(t*3+i)*4,fl=Math.sin(t*9+i*2)*4;
+    c.beginPath();c.moveTo(bx-9,by+fl);c.quadraticCurveTo(bx-3,by-4,bx,by);
+    c.quadraticCurveTo(bx+3,by-4,bx+9,by+fl);c.stroke();}
+  for(let i=0;i<42;i++){
+    const px=(i*211+t*(12+(i%4)*6))%1280;
+    const py=140+((i*167)%390)+Math.sin(t*1.9+i*2.1)*11;
+    c.globalAlpha=.35+.6*Math.abs(Math.sin(t*2.8+i*1.6));
+    c.fillStyle=i%4===0?'#d8b4fe':i%4===1?'#ffb35c':'#ffe9b8';
+    c.beginPath();c.arc(px,py,i%5===0?2.6:1.7,0,7);c.fill();}
+  c.globalAlpha=1;
+  const cur=G.nodes.find(n=>n.current);
+  if(cur){const[x,y]=nodeXY(cur),pr=34+4*Math.sin(t*4);
+    c.beginPath();c.arc(x,y,pr,0,7);
+    c.strokeStyle='rgba(255,243,208,.9)';c.lineWidth=3;c.stroke();
+    c.beginPath();c.arc(x,y,pr+9,0,7);
+    c.strokeStyle='rgba(255,217,122,.45)';c.lineWidth=2;c.stroke();}
+  c.restore();}
 function drawMapRaw(c,G,t){
   backdrop(c,t,true);topbar(c,G,'CAMPAIGN MAP');
   twistBanner(c,16,54,796,
@@ -1643,9 +1917,9 @@ function drawMapRaw(c,G,t){
   c.beginPath();c.moveTo(930,552);c.quadraticCurveTo(1010,440,980,340);
   c.quadraticCurveTo(962,272,1018,196);c.stroke();
   // landmarks behind the road
-  mapLandmark(c,'volcano',150,252,.92);
-  mapLandmark(c,'falls',652,258,.95);
-  mapLandmark(c,'throne',1146,316,.94);
+  mapLandmark(c,'volcano',168,308,.8);
+  mapLandmark(c,'falls',646,306,.85);
+  mapLandmark(c,'throne',1152,366,.82);
   // dressing: pines, palms of the stair, crystals of the throne
   for(let i=0;i<64;i++){
     const x=24+((i*173)%1232),y=150+((i*131)%376);
@@ -1669,16 +1943,100 @@ function drawMapRaw(c,G,t){
         c.strokeStyle='#7a4fd0';c.lineWidth=1.5;c.stroke();}
       c.beginPath();c.ellipse(x-5,y+3,17,4.4,-.1,0,7);
       c.fillStyle='rgba(30,16,60,.45)';c.fill();}}
-  // living sky: drifting clouds, birds, act gates where biomes meet
-  for(let i=0;i<7;i++){const cx=((i*263+t*14)%1400)-60,cy=150+(i%3)*38;
-    c.fillStyle='rgba(255,244,230,.34)';
-    for(const[ox,r]of[[-34,17],[0,24],[36,18]]){
-      c.beginPath();c.ellipse(cx+ox,cy,r*1.5,r*.55,0,0,7);c.fill();}}
-  c.strokeStyle='rgba(24,18,48,.75)';c.lineWidth=2.2;c.lineCap='round';
-  for(let i=0;i<9;i++){const bx=90+((i*157+t*22)%1120),
-      by=176+((i*53)%110)+Math.sin(t*3+i)*4,fl=Math.sin(t*9+i*2)*4;
-    c.beginPath();c.moveTo(bx-9,by+fl);c.quadraticCurveTo(bx-3,by-4,bx,by);
-    c.quadraticCurveTo(bx+3,by-4,bx+9,by+fl);c.stroke();}
+  // V12 world depth: distant ranges per biome, villages, watch
+  // towers, a bridge and boats, act gates where the lands meet.
+  for(const[range,col,base,amp]of[
+      [[0,452],'rgba(46,90,60,.55)',196,44],
+      [[452,876],'rgba(30,70,120,.55)',192,48],
+      [[876,1280],'rgba(52,32,96,.6)',190,52]]){
+    c.beginPath();c.moveTo(range[0],226);
+    for(let x=range[0];x<=range[1];x+=34){
+      c.lineTo(x,base-Math.abs(Math.sin(x*.011+base))*amp-Math.sin(x*.03)*7);}
+    c.lineTo(range[1],226);c.closePath();c.fillStyle=col;c.fill();
+    c.strokeStyle='rgba(255,240,210,.4)';c.lineWidth=1.8;c.stroke();
+    c.fillStyle='rgba(255,248,235,.75)';
+    for(let x=range[0]+52;x<range[1];x+=118){
+      const y=base-Math.abs(Math.sin(x*.011+base))*amp-Math.sin(x*.03)*7;
+      c.beginPath();c.moveTo(x-9,y+9);c.lineTo(x,y);c.lineTo(x+9,y+9);
+      c.lineTo(x+3,y+6);c.lineTo(x,y+10);c.lineTo(x-4,y+6);
+      c.closePath();c.fill();}}
+  const house=(x,y,s,roof)=>{
+    c.beginPath();c.ellipse(x-4*s,y+3*s,24*s,5*s,-.08,0,7);
+    c.fillStyle='rgba(16,10,40,.4)';c.fill();
+    const wg=c.createLinearGradient(x-17*s,y-24*s,x+17*s,y);
+    wg.addColorStop(0,'#e8d9ae');wg.addColorStop(1,'#b89a68');
+    c.fillStyle=wg;c.fillRect(x-17*s,y-24*s,34*s,24*s);
+    c.strokeStyle='rgba(90,64,34,.6)';c.lineWidth=1.4;
+    c.strokeRect(x-17*s,y-24*s,34*s,24*s);
+    c.beginPath();c.moveTo(x-22*s,y-24*s);c.lineTo(x,y-42*s);
+    c.lineTo(x+22*s,y-24*s);c.closePath();c.fillStyle=roof;c.fill();
+    c.fillStyle='rgba(255,240,200,.35)';
+    c.beginPath();c.moveTo(x,y-42*s);c.lineTo(x+22*s,y-24*s);
+    c.lineTo(x,y-24*s);c.closePath();c.fill();
+    c.fillStyle='#5a4028';c.fillRect(x-4*s,y-15*s,8*s,15*s);
+    c.fillStyle='rgba(255,205,110,.95)';
+    c.fillRect(x-13*s,y-18*s,6*s,7*s);c.fillRect(x+8*s,y-18*s,6*s,7*s);
+    c.fillStyle='#8a6a4a';c.fillRect(x+9*s,y-40*s,5*s,12*s);};
+  house(96,486,1,'#a84a3a');house(150,506,.82,'#8a3a5e');
+  house(356,214,.8,'#a84a3a');house(540,500,.9,'#2e6e8a');
+  house(596,520,.75,'#3a5a96');house(788,222,.78,'#2e6e8a');
+  const tower=(x,y,s,col)=>{
+    c.beginPath();c.ellipse(x-5*s,y+3*s,20*s,5*s,-.08,0,7);
+    c.fillStyle='rgba(16,10,40,.45)';c.fill();
+    const wg=c.createLinearGradient(x-13*s,y-64*s,x+13*s,y);
+    wg.addColorStop(0,'#8a8ab8');wg.addColorStop(1,'#4a4a7e');
+    c.fillStyle=wg;c.fillRect(x-13*s,y-64*s,26*s,64*s);
+    c.strokeStyle='rgba(20,18,48,.55)';c.lineWidth=1.4;
+    for(let ly=y-50*s;ly<y;ly+=14*s){c.beginPath();
+      c.moveTo(x-13*s,ly);c.lineTo(x+13*s,ly);c.stroke();}
+    c.fillStyle='#332a66';
+    for(let i=0;i<3;i++)c.fillRect(x-14*s+i*10*s,y-74*s,7*s,11*s);
+    c.beginPath();c.moveTo(x-17*s,y-72*s);c.lineTo(x,y-98*s);
+    c.lineTo(x+17*s,y-72*s);c.closePath();c.fillStyle=col;c.fill();
+    c.fillStyle='rgba(255,240,200,.3)';
+    c.beginPath();c.moveTo(x,y-98*s);c.lineTo(x+17*s,y-72*s);
+    c.lineTo(x,y-72*s);c.closePath();c.fill();
+    c.fillStyle='rgba(255,205,110,.96)';
+    c.fillRect(x-3*s,y-52*s,6*s,10*s);c.fillRect(x-3*s,y-30*s,6*s,10*s);
+    c.beginPath();c.moveTo(x,y-98*s);c.lineTo(x+24*s,y-91*s);
+    c.lineTo(x,y-84*s);c.closePath();c.fillStyle='#c23b6e';c.fill();};
+  tower(414,238,.9,'#a84a3a');tower(838,246,.9,'#2e6e8a');
+  tower(1226,492,1,'#7a2c8f');
+  // bridge over the vale river + boats on the stair lake
+  c.strokeStyle='#6a4a2c';c.lineWidth=7;c.lineCap='round';
+  c.beginPath();c.moveTo(286,522);c.quadraticCurveTo(330,492,374,518);c.stroke();
+  c.strokeStyle='#a87e52';c.lineWidth=3.4;
+  c.beginPath();c.moveTo(286,516);c.quadraticCurveTo(330,486,374,512);c.stroke();
+  for(const px of[300,330,360]){c.fillStyle='#5a4028';
+    c.fillRect(px-2.4,502,4.8,24);}
+  for(const[bx2,by2,s]of[[596,506,1],[732,512,.8]]){
+    c.beginPath();c.moveTo(bx2-24*s,by2);c.lineTo(bx2+24*s,by2);
+    c.lineTo(bx2+15*s,by2+10*s);c.lineTo(bx2-15*s,by2+10*s);
+    c.closePath();c.fillStyle='#7a5230';c.fill();
+    c.fillStyle='#5a3c20';c.fillRect(bx2-1.6*s,by2-30*s,3.2*s,30*s);
+    c.beginPath();c.moveTo(bx2+3*s,by2-29*s);c.lineTo(bx2+3*s,by2-4*s);
+    c.lineTo(bx2+20*s,by2-4*s);c.closePath();
+    c.fillStyle='#f3e9d2';c.fill();
+    c.strokeStyle='rgba(120,90,50,.7)';c.lineWidth=1.3;c.stroke();
+    c.strokeStyle='rgba(255,255,255,.65)';c.lineWidth=1.8;
+    c.beginPath();c.ellipse(bx2,by2+13*s,30*s,4.4*s,0,0,7);c.stroke();}
+  // act gates: twin pillars + banner where the biomes meet
+  for(const[gx,label]of[[439,'ACT II'],[863,'ACT III']]){
+    for(const px of[gx-27,gx+27]){
+      const wg=c.createLinearGradient(px-9,168,px+9,268);
+      wg.addColorStop(0,'#8a8ab8');wg.addColorStop(1,'#3e3e6e');
+      c.fillStyle=wg;c.fillRect(px-9,176,18,92);
+      c.strokeStyle='rgba(20,18,48,.6)';c.lineWidth=1.5;
+      c.strokeRect(px-9,176,18,92);
+      c.fillStyle='#ffd97a';c.fillRect(px-12,166,24,11);
+      c.fillStyle='rgba(255,205,110,.95)';c.fillRect(px-3,206,6,11);}
+    c.fillStyle='#332a66';c.fillRect(gx-40,156,80,17);
+    c.strokeStyle='#ffd97a';c.lineWidth=2;c.strokeRect(gx-40,156,80,17);
+    txt(c,label,gx,165,12,'#ffe6b0','center','900','Verdana,sans-serif');
+    c.beginPath();c.moveTo(gx-24,176);c.lineTo(gx+24,176);
+    c.lineTo(gx+24,208);c.lineTo(gx,196);c.lineTo(gx-24,208);
+    c.closePath();c.fillStyle='#7a2c8f';c.fill();
+    eclipseEmblem(c,gx,191,8.5);}
   // act name banners planted in their lands
   biomes.forEach((b,i)=>{
     const cx=[226,664,1078][i];
@@ -1698,6 +2056,25 @@ function drawMapRaw(c,G,t){
   c.strokeStyle='rgba(255,205,90,.95)';c.lineWidth=5;c.beginPath();
   pts.slice(0,G.battlesWon+1).forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
   c.stroke();
+  // road torches between nodes + war flags over boss gates
+  for(let i=0;i<pts.length-1;i++){
+    const[x1,y1]=pts[i],[x2,y2]=pts[i+1];
+    const mx=(x1+x2)/2,my=(y1+y2)/2+17;
+    c.fillStyle='#3a2a18';c.fillRect(mx-1.8,my-15,3.6,16);
+    const fg=c.createRadialGradient(mx,my-20,1,mx,my-20,12);
+    fg.addColorStop(0,'rgba(255,230,170,.95)');
+    fg.addColorStop(.5,'rgba(255,150,60,.55)');
+    fg.addColorStop(1,'rgba(255,120,40,0)');
+    c.fillStyle=fg;c.beginPath();c.arc(mx,my-20,12,0,7);c.fill();}
+  for(const n of G.nodes){if(n.kind!=='boss')continue;
+    const[x,y]=nodeXY(n);
+    c.fillStyle='#3a2a18';c.fillRect(x+24,y-58,3.6,44);
+    c.beginPath();c.moveTo(x+28,y-58);c.lineTo(x+56,y-50);
+    c.lineTo(x+28,y-41);c.closePath();c.fillStyle='#c23b4e';c.fill();
+    c.fillStyle='rgba(255,240,200,.35)';
+    c.beginPath();c.moveTo(x+28,y-58);c.lineTo(x+56,y-50);
+    c.lineTo(x+28,y-50);c.closePath();c.fill();
+    txt(c,'♛',x+38,y-49.5,11,'#ffe6b0','center','900','Verdana,sans-serif');}
   // ---- nodes: massed medallions with number pills ----
   for(const n of G.nodes){
     const[x,y]=nodeXY(n),r=n.kind==='boss'?27:20;
@@ -1742,24 +2119,47 @@ function drawMapRaw(c,G,t){
     288,578,524,14,'#ffd97a');
   G.squad.forEach((id,i)=>{const cls=CLASSES.find(x=>x.id===id);
     const x=66+i*92;
-    drawUnit(c,{uid:i+2,side:'player',hue:cls.hue,sil:cls.sil},x,646,.52,t,{});
-    fitTxt(c,cls.name,x,664,88,11,'#ffffff');
-    txt(c,RANKS[G.ranks[i]||0],x,678,9,'#cdbcf5','center','800','Verdana,sans-serif');});
+    c.beginPath();c.arc(x,622,27,0,7);
+    const pg=c.createRadialGradient(x-8,608,5,x,622,29);
+    pg.addColorStop(0,`hsl(${cls.hue} 82% 64%)`);
+    pg.addColorStop(1,`hsl(${cls.hue} 72% 30%)`);
+    c.fillStyle=pg;c.fill();
+    c.strokeStyle='#ffd97a';c.lineWidth=2.2;c.stroke();
+    c.save();c.beginPath();c.arc(x,622,25,0,7);c.clip();
+    drawUnit(c,{uid:i+2,side:'player',hue:cls.hue,sil:cls.sil},x,652,.66,t,{});
+    c.restore();
+    fitTxt(c,cls.name,x,660,88,11,'#ffffff');
+    txt(c,`${RANKS[G.ranks[i]||0]} · ${cls.school}`,x,675,9,'#cdbcf5',
+      'center','800','Verdana,sans-serif');});
   panel(c,576,560,388,124,'#232c58');
   txt(c,'NEXT BATTLE',770,578,14,'#ffd97a','center','900','Verdana,sans-serif');
   fitTxt(c,`BATTLE ${G.battleIdx+1} OF 24 · ${ACTS[Math.floor(G.battleIdx/8)].name.split('· ')[1]}`,
-    770,606,368,20,'#ffffff');
+    770,601,368,20,'#ffffff');
   const isBoss=G.battleIdx%8===7;
   const boss=BOSSES[(Math.floor(G.battleIdx/8)*4+(G.seed%4))%BOSSES.length];
   txt(c,isBoss?`♛ BOSS: ${boss.name} · HP ${boss.hp} ATK ${boss.atk}`
-      :'Force 6 foes · intents read exact damage',770,632,13,
+      :'Force 6 foes · intents read exact damage',770,623,13,
     isBoss?'#ffb0a0':'#e2e8ff','center','800','Verdana,sans-serif');
   const nextRelic=RELICS[G.battleIdx%RELICS.length];
   txt(c,`Win: recruit + ${nextRelic.name} (+${nextRelic.amt} ${nextRelic.stat.toUpperCase()}) + 120 gold`,
-    770,654,12,'#ffe6b0','center','700','Verdana,sans-serif');
+    770,642,12,'#ffe6b0','center','700','Verdana,sans-serif');
+  // terrain chips of the actual next battlefield, from the live
+  // generator with the same seed newBattle will use
+  const nextTer=genTerrain(mulberry(G.seed*7919+G.battleIdx*131),G.battleIdx);
+  const present=TERRAINS.filter(z=>nextTer.flat().includes(z.id));
+  const chipW=Math.min(44,360/present.length);
+  present.forEach((z,i)=>{
+    const x=770-(present.length*chipW)/2+i*chipW;
+    c.fillStyle=`hsl(${z.col[0]} ${z.col[1]}% ${z.col[2]}%)`;
+    rr(c,x+2,650,chipW-4,17,4);c.fill();
+    c.strokeStyle='rgba(255,246,220,.85)';c.lineWidth=1.1;c.stroke();
+    txt(c,z.code,x+chipW/2,658.5,10,
+      z.col[2]>=46?'#241a08':'#ffffff','center','900',
+      'Verdana,sans-serif');});
   txt(c,`GOLD ${G.gold} · RELICS ${G.relics.length}/${SPEC.relics} · WON ${G.battlesWon}/24`,
-    770,674,12,'#8fe388','center','800','Verdana,sans-serif');
+    770,678,11,'#8fe388','center','800','Verdana,sans-serif');
   panel(c,980,560,284,124,'#2a3568');
+  eclipseEmblem(c,1014,589,13);eclipseEmblem(c,1230,589,13);
   txt(c,'THE SHADE IS MOVING',1122,580,13,'#d8b4fe','center','900','Verdana,sans-serif');
   txt(c,'Shade strike ×2 · crit 50%',1122,598,11,'#e2e8ff','center','700','Verdana,sans-serif');
   panel(c,1004,608,236,48,'#8a3a1c','#ffb35c');
@@ -2180,31 +2580,130 @@ export function drawEvent(c,G,t,shop=false){
     i>4?'900':'700','Verdana,sans-serif'));
   specStrip(c);grain(c);
 }
+// V12 END — dedicated scene sekelas title: dawn breaks (win) or the
+// shade closes (lose) behind a large hero on the arena terrace,
+// ledger panels with act progress pips, grade seal, final squad.
+// Zones: topbar 0-46 · title 62-116 · score 124-150 · panels
+// 60-420 / 860-1220 x166-566 · hero centre ground 566 · button
+// 490-790x596-650 · spec 692-720. Zero overlap.
 export function drawEnd(c,G,t){
-  backdrop(c,t);topbar(c,G,'RUN LEDGER');
+  backdrop(c,t,!G.campaignWon);topbar(c,G,'RUN LEDGER');
   const win=G.campaignWon;
-  eclipseEmblem(c,196,96,22);eclipseEmblem(c,W-196,96,22);
+  // dawn / eclipse disc behind the hero, rays turning slow
+  const ex=W/2,ey=330;
+  const halo=c.createRadialGradient(ex,ey,24,ex,ey,300);
+  halo.addColorStop(0,win?'rgba(255,240,190,.95)':'rgba(216,180,254,.8)');
+  halo.addColorStop(.42,win?'rgba(255,180,90,.4)':'rgba(139,63,224,.34)');
+  halo.addColorStop(1,'rgba(255,120,50,0)');
+  c.fillStyle=halo;c.fillRect(ex-310,ey-310,620,620);
+  c.save();c.translate(ex,ey);c.rotate(t*.06);
+  for(let i=0;i<16;i++){c.rotate(Math.PI/8);
+    const rg=c.createLinearGradient(104,0,272,0);
+    rg.addColorStop(0,win?'rgba(255,220,140,.42)':'rgba(196,150,255,.36)');
+    rg.addColorStop(1,'rgba(255,140,60,0)');
+    c.fillStyle=rg;c.beginPath();
+    c.moveTo(102,-10);c.lineTo(272,0);c.lineTo(102,10);
+    c.closePath();c.fill();}
+  c.restore();
+  const sunG=c.createRadialGradient(ex-36,ey-44,12,ex,ey,112);
+  if(win){sunG.addColorStop(0,'#fffbe8');sunG.addColorStop(.55,'#ffe9a8');
+    sunG.addColorStop(1,'#ffb35c');}
+  else{sunG.addColorStop(0,'#e9d5ff');sunG.addColorStop(.55,'#a87ee0');
+    sunG.addColorStop(1,'#5e28a8');}
+  c.beginPath();c.arc(ex,ey,110,0,7);c.fillStyle=sunG;c.fill();
+  if(!win){c.beginPath();c.arc(ex-46,ey-22,102,0,7);
+    c.fillStyle='#241a52';c.fill();}
+  c.beginPath();c.arc(ex,ey,110,0,7);
+  c.strokeStyle='#fff3d0';c.lineWidth=4.4;c.stroke();
+  // terrace ground with the shade band retreating / advancing
+  c.save();c.beginPath();
+  c.moveTo(430,566);c.lineTo(520,452);c.lineTo(760,452);c.lineTo(850,566);
+  c.closePath();c.clip();
+  const tg=c.createLinearGradient(0,452,0,566);
+  tg.addColorStop(0,win?'#5e9a5c':'#3a5a4a');tg.addColorStop(1,'#22452f');
+  c.fillStyle=tg;c.fillRect(420,452,440,114);
+  c.strokeStyle='rgba(16,26,20,.5)';c.lineWidth=2;
+  for(let r=0;r<=3;r++){c.beginPath();
+    c.moveTo(520-r*30,452+r*38);c.lineTo(760+r*30,452+r*38);c.stroke();}
+  for(let i=0;i<=6;i++){c.beginPath();
+    c.moveTo(520+i*40,452);c.lineTo(430+i*70,566);c.stroke();}
+  c.globalAlpha=.55+.12*Math.sin(t*2.6);
+  c.fillStyle='#8b3fe0';c.beginPath();
+  if(win){c.moveTo(760,452);c.lineTo(820,452);c.lineTo(900,566);
+    c.lineTo(800,566);}
+  else{c.moveTo(520,452);c.lineTo(700,452);c.lineTo(800,566);
+    c.lineTo(560,566);}
+  c.closePath();c.fill();c.globalAlpha=1;c.restore();
+  c.beginPath();c.moveTo(430,566);c.lineTo(520,452);c.lineTo(760,452);
+  c.lineTo(850,566);c.closePath();
+  c.strokeStyle='#ffd97a';c.lineWidth=3;c.stroke();
+  eclipseEmblem(c,196,92,21);eclipseEmblem(c,W-196,92,21);
   displayText(c,win?'THE SUN RETURNS — RUN WON':'THE SHADE CLAIMS YOU',
-    W/2,96,40,'center',
+    W/2,92,42,'center',
     win?null:['#ffe2dc','#ff9a8a','#c23b4e']);
-  txt(c,`SEED ${G.seed} · SCORE ${G.score.toLocaleString()} · GRADE ${G.score>9000?'S':G.score>6000?'A':'B'}`,
-    W/2,136,19,'#e8dfc8','center','800','Verdana,sans-serif');
-  panel(c,60,166,360,400,'#161c30');
-  txt(c,'THE CAMPAIGN',240,196,17,'#c9a24d','center','900','Verdana,sans-serif');
-  ACTS.forEach((act,a)=>{txt(c,act.name,240,240+a*64,15,'#f3e9d2','center','800','Verdana,sans-serif');
-    txt(c,G.battlesWon>(a+1)*8-1?'BOSS BEATEN ♛':`BATTLES ${Math.max(0,Math.min(8,G.battlesWon-a*8))}/8`,
-      240,268+a*64,14,'#8fe388','center','700','Verdana,sans-serif');});
-  txt(c,`BATTLES WON ${G.battlesWon}/24`,240,470,20,'#ffd97a','center','900');
-  txt(c,`SHADE KILLS ${G.totalShadeKills}`,240,508,20,'#cdbcf5','center','900');
+  const grade=G.score>9000?'S':G.score>6000?'A':G.score>3000?'B':'C';
+  txt(c,`SEED ${G.seed} · SCORE ${G.score.toLocaleString()} · BATTLES ${G.battlesWon}/24 · SHADE KILLS ${G.totalShadeKills}`,
+    W/2,136,18,'#fff3d0','center','900','Verdana,sans-serif');
+  // grade seal over the hero's shoulder
+  c.save();c.translate(758,208);c.rotate(-.16);
+  c.beginPath();c.arc(0,0,40,0,7);
+  const gg=c.createRadialGradient(-12,-14,6,0,0,40);
+  gg.addColorStop(0,'#fff6da');gg.addColorStop(.55,'#ffd97a');
+  gg.addColorStop(1,'#b87a1e');
+  c.fillStyle=gg;c.fill();
+  c.strokeStyle='#8a6a24';c.lineWidth=3.4;c.stroke();
+  c.beginPath();c.arc(0,0,32,0,7);
+  c.strokeStyle='rgba(138,106,36,.75)';c.lineWidth=1.8;c.stroke();
+  txt(c,grade,0,2,44,'#5a3c10','center','900','Georgia,serif');
+  txt(c,'GRADE',0,26,10,'#5a3c10','center','900','Verdana,sans-serif');
+  c.restore();
+  // left ledger: campaign acts with 8 progress pips each
+  panel(c,60,166,360,400,'#2a3568');
+  displayText(c,'THE CAMPAIGN',240,196,21);
+  ACTS.forEach((act,a)=>{
+    const y=228+a*92,won=Math.max(0,Math.min(8,G.battlesWon-a*8));
+    fitTxt(c,act.name,240,y,330,15,'#f3e9d2');
+    for(let i=0;i<8;i++){const px=112+i*36.6;
+      c.beginPath();c.arc(px,y+26,11,0,7);
+      c.fillStyle=i<won?(i===7?'#ffd97a':'#3fae6e'):'rgba(255,255,255,.14)';
+      c.fill();
+      c.strokeStyle=i<won?'#ffe6b0':'rgba(255,246,220,.5)';
+      c.lineWidth=1.6;c.stroke();
+      txt(c,i===7?'♛':String(i+1),px,y+26.5,10,
+        i<won?'#241a08':'#aab6d8','center','900','Verdana,sans-serif');}
+    txt(c,won>=8?'BOSS BEATEN ♛':`BATTLES ${won}/8`,240,y+52,14,
+      won>=8?'#ffd97a':'#8fe388','center','900','Verdana,sans-serif');});
+  c.fillStyle='rgba(255,217,122,.55)';c.fillRect(92,502,296,2);
+  txt(c,`BATTLES WON ${G.battlesWon}/24`,240,524,19,'#ffd97a','center','900');
+  txt(c,`SHADE KILLS ${G.totalShadeKills} · GOLD ${G.gold}`,240,548,15,
+    '#cdbcf5','center','900','Verdana,sans-serif');
   const hero=CLASSES.find(x=>x.id===G.squad[0]);
-  drawUnit(c,{uid:1,side:'player',hue:hero.hue,sil:hero.sil},640,520,2.1,t,{shade:!win});
-  panel(c,860,166,360,400,'#161c30');
-  txt(c,'FINAL SQUAD',1040,196,17,'#c9a24d','center','900','Verdana,sans-serif');
-  G.squad.forEach((id,i)=>{const cls=CLASSES.find(x=>x.id===id);
-    drawUnit(c,{uid:i+2,side:'player',hue:cls.hue,sil:cls.sil},930+(i%3)*110,300+Math.floor(i/3)*130,.95,t,{});
-    fitTxt(c,cls.name,930+(i%3)*110,338+Math.floor(i/3)*130,104,12,'#e8dfc8');});
-  txt(c,`RELICS ${G.relics.length} · GOLD ${G.gold}`,1040,520,16,'#ffd97a','center','800','Verdana,sans-serif');
-  panel(c,490,596,300,54,'#5a2c1c','#ffb35c');
-  txt(c,'PRESS R — NEW RUN',640,623,19,'#ffe6b0','center','900','Verdana,sans-serif');
+  drawUnit(c,{uid:1,side:'player',hue:hero.hue,sil:hero.sil},
+    640,566,2.05,t,{shade:!win});
+  // right ledger: final squad portraits + relic count
+  panel(c,860,166,360,400,'#2a3568');
+  displayText(c,'FINAL SQUAD',1040,196,21);
+  G.squad.slice(0,6).forEach((id,i)=>{const cls=CLASSES.find(x=>x.id===id);
+    const px=930+(i%3)*110,py=296+Math.floor(i/3)*138;
+    c.beginPath();c.arc(px,py-38,34,0,7);
+    const pg=c.createRadialGradient(px-10,py-52,6,px,py-38,36);
+    pg.addColorStop(0,`hsl(${cls.hue} 80% 62%)`);
+    pg.addColorStop(1,`hsl(${cls.hue} 70% 30%)`);
+    c.fillStyle=pg;c.fill();
+    c.strokeStyle='#ffd97a';c.lineWidth=2.2;c.stroke();
+    c.save();c.beginPath();c.arc(px,py-38,32,0,7);c.clip();
+    drawUnit(c,{uid:i+2,side:'player',hue:cls.hue,sil:cls.sil},
+      px,py+2,.82,t,{});c.restore();
+    fitTxt(c,cls.name,px,py+16,106,12.5,'#fff3d0');
+    txt(c,cls.school.toUpperCase(),px,py+33,10,'#aab6d8','center','800',
+      'Verdana,sans-serif');});
+  c.fillStyle='rgba(255,217,122,.55)';c.fillRect(892,502,296,2);
+  txt(c,`RELICS ${G.relics.length}/${SPEC.relics} · GOLD ${G.gold}`,1040,524,
+    16,'#ffd97a','center','900','Verdana,sans-serif');
+  txt(c,win?'The shadow slides on — without you.':'The shadow keeps what it catches.',
+    1040,548,13,'#cdbcf5','center','800','Verdana,sans-serif');
+  panel(c,490,596,300,54,'#8a3a1c','#ffb35c');
+  txt(c,'▶  PRESS R — NEW RUN',640,624,19,'#ffe6b0','center','900',
+    'Verdana,sans-serif');
   specStrip(c);grain(c);
 }

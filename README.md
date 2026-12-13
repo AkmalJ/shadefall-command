@@ -32,6 +32,10 @@ forecast, watch enemy intents, and climb 3 acts to the Eclipse Throne.
   shrine heal, thornfield, crystal spire, ashen mire, moon bridge, lava flow,
   frozen lake, moon grove, sun spire), poison+burn,
   slow, freeze, counterattacks, AoE, heals, buffs. Relics buff the whole squad.
+  Battlefields generate as coherent, densely dressed places per act — forest
+  stands, ember scars, rivers, ash mires — with a terrain legend in frame.
+- Dedicated title and run-ledger scenes under a giant eclipse; the campaign
+  map is a living three-biome world with landmarks, act gates and a war-road.
 - 24-battle branching campaign over 3 acts, boss every 8th battle, recruit
   draft 1-of-3, relics, gold, seeded runs, scored run ledger.
 - Procedural WebAudio score and per-action SFX from one chord field; mute is total.

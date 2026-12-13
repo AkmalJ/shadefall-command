@@ -91,7 +91,15 @@ cv.addEventListener('pointerdown',e=>{
   AudioSys.start();
   const r=cv.getBoundingClientRect();
   const mx=(e.clientX-r.left)*1280/r.width,my=(e.clientY-r.top)*720/r.height;
-  if(G.scene==='title'){G.scene='map';AudioSys.sfx('map');return;}
+  if(G.scene==='title'){
+    // real title menu zones (render.js drawTitle): codex / sound /
+    // begin; a click anywhere else also begins. First click already
+    // started the music via AudioSys.start() above.
+    if(mx>876&&mx<1044&&my>596&&my<652){
+      G.prevScene='title';G.scene='codex';AudioSys.sfx('select');return;}
+    if(mx>236&&mx<404&&my>596&&my<652){
+      G.muted=AudioSys.toggleMute();return;}
+    G.scene='map';AudioSys.sfx('map');return;}
   if(G.scene==='map'){if(mx>1004&&mx<1240&&my>600&&my<656)startBattle(G.battlesWon);return;}
   if(G.scene==='draft'){G.draft.forEach((cls,i)=>{
     if(mx>56+i*409&&mx<406+i*409&&my>148&&my<648)recruit(i);});return;}
@@ -125,7 +133,11 @@ window.addEventListener('keydown',e=>{
   if(G.scene==='draft'){if(['1','2','3'].includes(k))recruit(+k-1);
     if(k==='x'){G.gold+=60;G.scene='map';}return;}
   if(G.scene==='end'&&k==='r'){location.search='?seed='+(G.seed+1);return;}
-  if(k==='c'){G.prevScene=G.scene;G.scene=G.scene==='codex'?(G.prevScene==='codex'?'battle':G.prevScene):'codex';return;}
+  if(k==='c'){
+    if(G.scene==='codex')G.scene=(G.prevScene&&G.prevScene!=='codex')
+      ?G.prevScene:(G.battle?'battle':'title');
+    else{G.prevScene=G.scene;G.scene='codex';}
+    AudioSys.sfx('select');return;}
   if(G.scene!=='battle')return;
   if(k===' '){e.preventDefault();if(!G.animating){endTurn(G.battle);AudioSys.sfx('endturn');afterAction();}}
   if(['1','2','3','4'].includes(k)&&G.selected){
