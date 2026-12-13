@@ -2,7 +2,7 @@
 import {W,H,rr,panel,txt,fitTxt,backdrop,grain,isoTile,drawUnit,hpBar,abilityIcon} from './art.js';
 import {CLASSES,ABILITIES,SPEC,ACTS,RANKS,TERRAINS} from './data.js';
 import {GW,GH,inShade,moveRange,attackTiles,forecast,currentUnit,terrainAt} from './state.js';
-export const TW=72,TH=36,OX=508,OY=190;
+export const TW=86,TH=43,OX=578,OY=170;
 export const iso=(gx,gy)=>[OX+(gx-gy)*TW/2,OY+(gx+gy)*TH/2];
 export function specStrip(c,y=706){
   c.save();c.fillStyle='rgba(8,10,22,.92)';c.fillRect(0,y-14,W,28);
@@ -43,21 +43,21 @@ export function drawTitle(c,G,t){
   specStrip(c);grain(c);
 }
 function turnOrder(c,G,t){
-  const st=G.battle;panel(c,216,108,648,44,'#161c30');
-  txt(c,'TURN',232,130,11,'#c9a24d','left','800','Verdana,sans-serif');
-  st.order.slice(0,11).forEach((uid,i)=>{
+  const st=G.battle;panel(c,884,60,382,42,'#161c30');
+  txt(c,'TURN',896,81,10,'#c9a24d','left','800','Verdana,sans-serif');
+  st.order.slice(0,10).forEach((uid,i)=>{
     const u=st.units.find(x=>x.uid===uid);if(!u)return;
-    const x=292+i*52,y=130,cur=currentUnit(st)&&currentUnit(st).uid===uid;
-    c.beginPath();c.arc(x,y,cur?19:16,0,7);
+    const x=946+i*32,y=81,cur=currentUnit(st)&&currentUnit(st).uid===uid;
+    c.beginPath();c.arc(x,y,cur?15:13,0,7);
     c.fillStyle=u.side==='player'?'#274a34':'#5a2430';c.fill();
     c.strokeStyle=cur?'#ffd97a':(inShade(u.x,u.y,st.sunPhase)?'#b79aff':'#5a6484');
     c.lineWidth=cur?3:2;c.stroke();
-    c.save();c.beginPath();c.arc(x,y,15,0,7);c.clip();
-    drawUnit(c,u,x,y+26,.42,t,{});c.restore();
-    txt(c,String(u.spd),x+14,y+14,10,'#ffe6b0','center','800','Verdana,sans-serif');});
+    c.save();c.beginPath();c.arc(x,y,12,0,7);c.clip();
+    drawUnit(c,u,x,y+21,.34,t,{});c.restore();
+    txt(c,String(u.spd),x+11,y+11,9,'#ffe6b0','center','800','Verdana,sans-serif');});
 }
 function leftRail(c,G){
-  const st=G.battle;panel(c,12,108,192,378,'#161c30');
+  const st=G.battle;panel(c,12,108,192,426,'#161c30');
   txt(c,'ECLIPSE',108,130,15,'#cdbcf5','center','900','Verdana,sans-serif');
   txt(c,`ROUND ${st.round}`,108,154,20,'#ffd97a','center','900');
   txt(c,'SHADE SLIDES →',108,178,12,'#cfd8ea','center','700','Verdana,sans-serif');
@@ -74,73 +74,77 @@ function leftRail(c,G){
     const y=306+i*34;
     txt(c,u.name,26,y,13,u.alive?'#f3e9d2':'#6a7288','left','700','Verdana,sans-serif');
     hpBar(c,150,y,72,Math.max(0,u.hp),u.maxHp,'player');});
-  txt(c,`KILLS ${st.kills} · SHADE KILLS ${st.shadeKills}`,108,466,12,'#8fe388','center','800','Verdana,sans-serif');
+  txt(c,`KILLS ${st.kills} · SHADE KILLS ${st.shadeKills}`,108,486,12,'#8fe388','center','800','Verdana,sans-serif');
+  txt(c,'BLUE move · RED strike',108,512,11,'#cfd8ea','center','700','Verdana,sans-serif');
 }
 function forecastPanel(c,G){
-  const st=G.battle;panel(c,884,108,382,378,'#161c30');
+  const st=G.battle;panel(c,1020,108,246,426,'#161c30');
   const sel=G.selected,target=G.target;
-  txt(c,'FORECAST',1075,130,16,'#c9a24d','center','900','Verdana,sans-serif');
+  txt(c,'FORECAST',1143,130,16,'#c9a24d','center','900','Verdana,sans-serif');
   if(sel){
-    txt(c,sel.name.toUpperCase(),1075,158,21,'#ffd97a','center','900');
-    txt(c,`${RANKS[sel.rank]} · HP ${sel.hp}/${sel.maxHp} · ATK ${sel.atk} DEF ${sel.def} SPD ${sel.spd}`,
-      1075,182,13,'#e8dfc8','center','700','Verdana,sans-serif');
-    txt(c,`MOVE ${sel.move} · RANGE ${sel.range} · ${terrainAt(st,sel.x,sel.y).name.toUpperCase()} ${terrainAt(st,sel.x,sel.y).label}`,
-      1075,204,13,'#cfd8ea','center','700','Verdana,sans-serif');
+    fitTxt(c,sel.name.toUpperCase(),1143,158,224,21,'#ffd97a');
+    txt(c,`${RANKS[sel.rank]} · HP ${sel.hp}/${sel.maxHp}`,1143,182,13,'#e8dfc8','center','700','Verdana,sans-serif');
+    txt(c,`ATK ${sel.atk} DEF ${sel.def} SPD ${sel.spd} MOV ${sel.move} RNG ${sel.range}`,
+      1143,204,12,'#cfd8ea','center','700','Verdana,sans-serif');
+    txt(c,terrainAt(st,sel.x,sel.y).name.toUpperCase()+' '+terrainAt(st,sel.x,sel.y).label,
+      1143,226,12,'#cfd8ea','center','700','Verdana,sans-serif');
     if(inShade(sel.x,sel.y,st.sunPhase))
-      txt(c,'◆ IN SHADE — STRIKE ×2 ◆',1075,228,15,'#b79aff','center','900','Verdana,sans-serif');
+      txt(c,'◆ IN SHADE — STRIKE ×2 ◆',1143,248,14,'#b79aff','center','900','Verdana,sans-serif');
   }
   if(sel&&target&&G.ability){
     const f=forecast(st,sel,target,G.ability);
-    c.fillStyle='rgba(201,162,77,.5)';c.fillRect(908,246,334,2);
-    txt(c,`${G.ability.name} → ${target.name}`,1075,268,16,'#f3e9d2','center','800','Verdana,sans-serif');
-    txt(c,`${f.dmg} DMG`,1075,304,38,f.shade?'#cdbcf5':'#ffb35c','center','900');
+    c.fillStyle='rgba(201,162,77,.5)';c.fillRect(1040,266,206,2);
+    fitTxt(c,`${G.ability.name} → ${target.name}`,1143,288,224,15,'#f3e9d2');
+    txt(c,`${f.dmg} DMG`,1143,324,38,f.shade?'#cdbcf5':'#ffb35c','center','900');
     txt(c,f.kill?'☠ LETHAL — TARGET FALLS':`TARGET HP ${target.hp} → ${target.hp-f.dmg}`,
-      1075,338,15,f.kill?'#8fe388':'#e8dfc8','center','800','Verdana,sans-serif');
-    txt(c,`CRIT ${f.crit}% · COVER −${f.cover} · HIGH +${f.high} · COUNTER ${f.counter}`,
-      1075,364,13,'#cfd8ea','center','700','Verdana,sans-serif');
-    txt(c,f.shade?'SHADE ×2 APPLIED':'MOVE INTO SHADE FOR ×2',1075,390,14,
+      1143,358,14,f.kill?'#8fe388':'#e8dfc8','center','800','Verdana,sans-serif');
+    txt(c,`CRIT ${f.crit}% · COVER −${f.cover} · HIGH +${f.high}`,
+      1143,382,12,'#cfd8ea','center','700','Verdana,sans-serif');
+    txt(c,`COUNTER ${f.counter}`,1143,402,12,'#cfd8ea','center','700','Verdana,sans-serif');
+    txt(c,f.shade?'SHADE ×2 APPLIED':'MOVE INTO SHADE FOR ×2',1143,426,13,
       f.shade?'#b79aff':'#8a94b0','center','800','Verdana,sans-serif');
   }else{
-    txt(c,'Select a unit, then a foe',1075,290,16,'#8a94b0','center','700','Verdana,sans-serif');
-    txt(c,'to read the exact outcome.',1075,316,16,'#8a94b0','center','700','Verdana,sans-serif');
+    txt(c,'Select a unit, then a foe',1143,310,15,'#8a94b0','center','700','Verdana,sans-serif');
+    txt(c,'to read the exact outcome.',1143,336,15,'#8a94b0','center','700','Verdana,sans-serif');
   }
   const foes=st.units.filter(u=>u.alive&&u.side==='enemy');
-  c.fillStyle='rgba(201,162,77,.5)';c.fillRect(908,404,334,2);
-  txt(c,'ENEMY INTENTS — EXACT DAMAGE',1075,420,12,'#ff9a8a','center','900','Verdana,sans-serif');
+  c.fillStyle='rgba(201,162,77,.5)';c.fillRect(1040,442,206,2);
+  txt(c,'ENEMY INTENTS',1143,458,12,'#ff9a8a','center','900','Verdana,sans-serif');
   foes.slice(0,2).forEach((u,i)=>{
-    txt(c,`${u.name}`,930,438+i*17,12,'#e8dfc8','left','700','Verdana,sans-serif');
-    txt(c,u.intent?`▲ ${u.intent.dmg}${u.intent.shade?' ◆ SHADE':''}`:'—',
-      1220,438+i*17,12,'#ffb35c','right','900','Verdana,sans-serif');});
-  txt(c,`ENEMY FORCE ${foes.length} · SHADE SLIDES +2 NEXT ROUND`,1075,476,12,'#cdbcf5','center','800','Verdana,sans-serif');
+    fitTxt(c,u.name,1096,476+i*17,112,11,'#e8dfc8');
+    txt(c,u.intent?`▲ ${u.intent.dmg}${u.intent.shade?' ◆':''}`:'—',
+      1246,476+i*17,12,'#ffb35c','right','900','Verdana,sans-serif');});
+  txt(c,`FORCE ${foes.length} · SHADE +2 NEXT`,1143,516,11,'#cdbcf5','center','800','Verdana,sans-serif');
 }
 function abilityBar(c,G,t){
-  const sel=G.selected;panel(c,216,500,648,188,'#141a2e');
-  if(!sel){txt(c,'—',540,590,20,'#8a94b0','center');return;}
+  const sel=G.selected;panel(c,216,548,648,150,'#141a2e');
+  if(!sel){txt(c,'—',540,620,20,'#8a94b0','center');return;}
   const abs=ABILITIES.filter(a=>a.cls===sel.cls);
   abs.forEach((ab,i)=>{
-    const x=232+i*158,y=514,w=146,h=142;
+    const x=232+i*158,y=560,w=146,h=126;
     const active=G.ability&&G.ability.id===ab.id;
     panel(c,x,y,w,h,active?'#3a2c52':'#1d2438',active?'#b79aff':'#c9a24d');
     const cls=CLASSES.find(z=>z.id===sel.cls);
-    abilityIcon(c,x+w/2,y+42,27,ab.kind,cls?cls.hue:260);
+    c.fillStyle=`hsl(${cls?cls.hue:260} 65% 48%)`;c.fillRect(x+8,y+6,w-16,5);
+    abilityIcon(c,x+w/2,y+38,26,ab.kind,cls?cls.hue:260);
     c.beginPath();c.arc(x+22,y+24,15,0,7);c.fillStyle='#ffb35c';c.fill();
     c.strokeStyle='#8a5a18';c.lineWidth=2;c.stroke();
     txt(c,String(ab.cost),x+22,y+24,16,'#241a08','center','900','Verdana,sans-serif');
     txt(c,String(i+1),x+w-16,y+24,13,'#8a94b0','center','800','Verdana,sans-serif');
-    fitTxt(c,ab.name.toUpperCase(),x+w/2,y+86,w-14,15,'#ffd97a');
+    fitTxt(c,ab.name.toUpperCase(),x+w/2,y+76,w-14,15,'#ffd97a');
     txt(c,ab.kind==='heal'?`HEAL ${ab.power+6}`:ab.kind==='buff'?'+2 DEF':`${ab.power} PWR`,
-      x+w/2,y+110,21,'#f3e9d2','center','900');
+      x+w/2,y+98,20,'#f3e9d2','center','900');
     const shadeOn=inShade(sel.x,sel.y,G.battle.sunPhase);
     txt(c,shadeOn&&['dmg','aoe','dot'].includes(ab.kind)
       ?`◆ ×2 → ${ab.power*2} PWR`
       :ab.kind.toUpperCase()+(ab.kind==='aoe'?' · SPLASH':ab.kind==='dot'?' · BURN+POISON':ab.kind==='debuff'?' · SLOW':''),
-      x+w/2,y+130,11,shadeOn?'#cdbcf5':'#cfd8ea','center','800','Verdana,sans-serif');});
-  panel(c,884,500,382,188,'#141a2e');
-  txt(c,'PLAN THIS TURN',1075,526,15,'#c9a24d','center','900','Verdana,sans-serif');
-  txt(c,G.plan||'Move into shade, strike ×2,',1075,556,16,'#f3e9d2','center','700','Verdana,sans-serif');
-  txt(c,G.plan2||'end turn before the shadow slides.',1075,582,16,'#f3e9d2','center','700','Verdana,sans-serif');
-  panel(c,958,606,234,58,'#5a2c1c','#ffb35c');
-  txt(c,'END TURN  [SPACE]',1075,635,18,'#ffe6b0','center','900','Verdana,sans-serif');
+      x+w/2,y+116,11,shadeOn?'#cdbcf5':'#cfd8ea','center','800','Verdana,sans-serif');});
+  panel(c,884,548,382,150,'#141a2e');
+  txt(c,'PLAN THIS TURN',1075,570,15,'#c9a24d','center','900','Verdana,sans-serif');
+  fitTxt(c,G.plan||'Move into shade, strike ×2,',1075,594,356,15,'#f3e9d2');
+  fitTxt(c,G.plan2||'end turn before the shadow slides.',1075,616,356,15,'#f3e9d2');
+  panel(c,958,632,234,52,'#5a2c1c','#ffb35c');
+  txt(c,'END TURN  [SPACE]',1075,658,18,'#ffe6b0','center','900','Verdana,sans-serif');
 }
 export function drawBattle(c,G,t){
   backdrop(c,t,true);
@@ -152,6 +156,21 @@ export function drawBattle(c,G,t){
   const sel=G.selected;
   const moves=sel&&sel.side==='player'?moveRange(st,sel):new Map();
   const atk=sel?attackTiles(st,sel).map(([x,y])=>x+','+y):[];
+  // extruded board base: the field is a raised stage, not a flat grid
+  const bc=[iso(-1,-1),iso(GW,-1),iso(GW,GH),iso(-1,GH)];
+  c.save();
+  c.beginPath();c.ellipse(578,548,430,42,0,0,7);
+  c.fillStyle='rgba(0,0,0,.5)';c.fill();
+  for(const[side,col]of[[[3,2],'#241a33'],[[1,2],'#33254a']]){
+    c.beginPath();c.moveTo(bc[side[0]][0],bc[side[0]][1]);
+    c.lineTo(bc[side[1]][0],bc[side[1]][1]);
+    c.lineTo(bc[side[1]][0],bc[side[1]][1]+26);
+    c.lineTo(bc[side[0]][0],bc[side[0]][1]+26);c.closePath();
+    c.fillStyle=col;c.fill();
+    c.strokeStyle='rgba(201,162,77,.65)';c.lineWidth=2;c.stroke();}
+  c.beginPath();bc.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));
+  c.closePath();c.strokeStyle='rgba(255,217,122,.8)';c.lineWidth=2.4;c.stroke();
+  c.restore();
   // tiles back to front
   for(let s=0;s<GW+GH-1;s++)for(let gx=0;gx<GW;gx++){const gy=s-gx;
     if(gy<0||gy>=GH)continue;
@@ -162,7 +181,7 @@ export function drawBattle(c,G,t){
       hl='rgba(255,80,80,.5)';
     isoTile(c,cx,cy,TW,TH,st.terrain[gy][gx],inShade(gx,gy,st.sunPhase),hl);}
   // eclipse beam: translucent violet band over the shade tiles
-  c.save();c.globalAlpha=.16+.05*Math.sin(t*2);
+  c.save();c.globalAlpha=.24+.06*Math.sin(t*2);
   const b1=iso(st.sunPhase-2,-1),b2=iso(st.sunPhase+2,-1),
     b3=iso(st.sunPhase-6,9),b4=iso(st.sunPhase-10,9);
   c.beginPath();c.moveTo(b1[0],b1[1]);c.lineTo(b2[0],b2[1]);
@@ -178,12 +197,13 @@ export function drawBattle(c,G,t){
     if(isSel||isTgt){c.beginPath();c.ellipse(cx,cy+4,34,13,0,0,7);
       c.strokeStyle=isSel?'#ffd97a':'#ff6b5c';c.lineWidth=3;c.stroke();}
     const fx=G.fxUnit&&G.fxUnit[u.uid];
-    drawUnit(c,u,cx+(fx?fx.dx:0),cy+6+(fx?fx.dy:0),u.boss?1.18:1.0,t,
+    drawUnit(c,u,cx+(fx?fx.dx:0),cy+6+(fx?fx.dy:0),u.boss?1.24:1.08,t,
       {shade:inShade(u.x,u.y,st.sunPhase),flash:fx&&fx.flash>0});
-    hpBar(c,cx,cy-96*(u.boss?1.12:1),58,u.hp,u.maxHp,u.side);
+    hpBar(c,cx,cy-104*(u.boss?1.12:1),60,u.hp,u.maxHp,u.side);
     if(u.side==='enemy'&&u.intent){
-      panel(c,cx-27,cy-126,54,22,'#4a1c26','#ff8a6b');
-      txt(c,`▲ ${u.intent.dmg}${u.intent.shade?' ◆':''}`,cx,cy-115,13,'#ffd9d0','center','900','Verdana,sans-serif');}
+      const iy=cy-(u.uid%2?150:132);
+      panel(c,cx-24,iy,48,20,'#4a1c26','#ff8a6b');
+      txt(c,`▲ ${u.intent.dmg}${u.intent.shade?' ◆':''}`,cx,iy+10,12,'#ffd9d0','center','900','Verdana,sans-serif');}
     if(isSel)txt(c,'▼',cx,cy-120,18,'#ffd97a','center','900');}
   abilityBar(c,G,t);
   specStrip(c);

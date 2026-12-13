@@ -28,12 +28,14 @@ function burst(x,y,col,n=26,pow=3){
   for(let i=0;i<n;i++){const a=Math.random()*7,v=(Math.random()*pow+.6);
     G.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.4,life:1,col,r:2+Math.random()*3});}}
 function floater(x,y,s,col='#ffd97a',size=22){G.floaters.push({x,y,s,col,size,life:1});}
-G.rings=[];
+G.rings=[];G.slashes=[];
 function ring(x,y,col,maxR=64){G.rings.push({x,y,col,r:8,maxR,life:1});}
+function slash(x,y,col){G.slashes.push({x,y,col,life:1,rot:-.9+Math.random()*.5});}
 function playEvents(ev){
   for(const e of ev){const[x,y]=iso(e.unit.x,e.unit.y);
     if(e.type==='hit'){G.fxUnit[e.unit.uid]={dx:10,dy:0,flash:6};
       burst(x,y-46,e.shade?'#b79aff':'#ffb35c',e.shade?64:34,e.shade?4.8:3.2);
+      slash(x,y-52,e.shade?'#d9c6ff':'#ffe6b0');if(e.shade)slash(x,y-44,'#b79aff');
       ring(x,y-40,e.shade?'#b79aff':'#ffb35c',e.shade?84:52);
       if(e.shade)ring(x,y-40,'#e2d4ff',56);
       floater(x,y-104,(e.crit?'CRIT ':'')+'-'+e.amt,e.shade?'#cdbcf5':'#ffb35c',e.shade?32:24);
@@ -93,9 +95,9 @@ cv.addEventListener('pointerdown',e=>{
   if(G.scene==='draft'){G.draft.forEach((cls,i)=>{
     if(mx>190+i*310&&mx<470+i*310&&my>158&&my<588)recruit(i);});return;}
   if(G.scene!=='battle'||G.animating)return;
-  if(mx>958&&mx<1192&&my>606&&my<664){endTurn(G.battle);AudioSys.sfx('endturn');afterAction();return;}
+  if(mx>958&&mx<1192&&my>632&&my<684){endTurn(G.battle);AudioSys.sfx('endturn');afterAction();return;}
   // ability cards
-  if(G.selected&&my>514&&my<656){const i=Math.floor((mx-232)/158);
+  if(G.selected&&my>560&&my<686){const i=Math.floor((mx-232)/158);
     if(i>=0&&i<4&&mx<232+i*158+146){
       G.ability=ABILITIES.filter(a=>a.cls===G.selected.cls)[i];
       AudioSys.sfx('select');updatePlan();return;}}
@@ -146,9 +148,9 @@ function stage(shot){
   // compose mid-board clash inside the shade band (sunPhase 8: x+y in 7..9)
   st.sunPhase=8;st.round=3;
   const P=st.units.filter(u=>u.side==='player'),E=st.units.filter(u=>u.side==='enemy');
-  const ppos=[[3,3],[1,2],[2,6],[1,4],[4,4]];
+  const ppos=[[2,3],[1,1],[2,6],[0,4],[4,4]];
   P.forEach((u,i)=>{u.x=ppos[i][0];u.y=ppos[i][1];u.hp=Math.round(u.maxHp*(.72+i*.05));});
-  const epos=[[5,4],[7,1],[8,4],[8,2],[6,6],[9,4],[9,2]];
+  const epos=[[6,3],[8,0],[9,4],[7,5],[6,7],[9,2],[9,6]];
   E.forEach((u,i)=>{u.x=epos[i][0];u.y=epos[i][1];u.hp=Math.round(u.maxHp*.8);});
   G.selected=P[4]; // rogue in shade at 4,4 (x+y=8)
   G.ability=ABILITIES.find(a=>a.cls==='rogue'&&a.tier===3);
@@ -184,6 +186,14 @@ function loop(now){
   for(const r of G.rings){r.r+=(r.maxR-r.r)*.22;r.life-=.045;
     c.globalAlpha=Math.max(0,r.life)*.9;c.strokeStyle=r.col;c.lineWidth=3.4;
     c.beginPath();c.ellipse(r.x,r.y,r.r,r.r*.42,0,0,7);c.stroke();}
+  c.globalAlpha=1;
+  G.slashes=(G.slashes||[]).filter(s=>s.life>0);
+  for(const s of G.slashes){s.life-=.09;
+    c.save();c.translate(s.x,s.y);c.rotate(s.rot+(1-s.life)*.7);
+    c.globalAlpha=Math.max(0,s.life);c.strokeStyle=s.col;c.lineCap='round';
+    c.lineWidth=7;c.beginPath();c.arc(0,0,44,-.8,.55);c.stroke();
+    c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=2.6;
+    c.beginPath();c.arc(0,0,44,-.8,.55);c.stroke();c.restore();}
   c.globalAlpha=1;
   G.floaters=G.floaters.filter(f=>f.life>0);
   for(const f of G.floaters){f.y-=.8;f.life-=.014;

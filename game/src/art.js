@@ -94,14 +94,14 @@ export function isoTile(c,cx,cy,tw,th,terrain,shade,highlight){
   c.drawImage(_tileCache[key],cx-tw/2-4,cy-44);}
 function _isoTileRaw(c,cx,cy,tw,th,terrain,shade,highlight){
   const hue=TER_HUE[terrain]??96;
-  const lift=terrain==='hill'?10:terrain==='fort'?7:0;
+  const lift=terrain==='hill'?16:terrain==='fort'?11:terrain==='spire'?20:terrain==='ruin'?8:0;
   const top=cy-lift;
   // side faces (volume)
-  c.beginPath();c.moveTo(cx-tw/2,top);c.lineTo(cx,top+th/2);c.lineTo(cx,cy+th/2+8);
-  c.lineTo(cx-tw/2,cy+8);c.closePath();
-  c.fillStyle=`hsl(${hue} 32% ${shade?13:20}%)`;c.fill();
-  c.beginPath();c.moveTo(cx+tw/2,top);c.lineTo(cx,top+th/2);c.lineTo(cx,cy+th/2+8);
-  c.lineTo(cx+tw/2,cy+8);c.closePath();
+  c.beginPath();c.moveTo(cx-tw/2,top);c.lineTo(cx,top+th/2);c.lineTo(cx,cy+th/2+17);
+  c.lineTo(cx-tw/2,cy+17);c.closePath();
+  c.fillStyle=`hsl(${hue} 32% ${shade?11:17}%)`;c.fill();
+  c.beginPath();c.moveTo(cx+tw/2,top);c.lineTo(cx,top+th/2);c.lineTo(cx,cy+th/2+17);
+  c.lineTo(cx+tw/2,cy+17);c.closePath();
   c.fillStyle=`hsl(${hue} 36% ${shade?17:27}%)`;c.fill();
   // top face
   c.beginPath();c.moveTo(cx,top-th/2);c.lineTo(cx+tw/2,top);c.lineTo(cx,top+th/2);
@@ -110,11 +110,18 @@ function _isoTileRaw(c,cx,cy,tw,th,terrain,shade,highlight){
   g.addColorStop(0,`hsl(${hue} 50% ${shade?30:48}%)`);
   g.addColorStop(1,`hsl(${hue} 44% ${shade?21:36}%)`);
   c.fillStyle=g;c.fill();
-  if(shade){c.fillStyle='rgba(88,52,180,.42)';c.fill();}
+  if(shade){c.fillStyle='rgba(88,52,180,.58)';c.fill();}
   c.strokeStyle=shade?'rgba(205,175,255,.95)':'rgba(20,16,30,.55)';
   c.lineWidth=shade?2:1;c.stroke();
   if(highlight){c.fillStyle=highlight;c.fill();
     c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=2;c.stroke();}
+  // inner sheen diamond + lit top edge (tile volume)
+  c.beginPath();c.moveTo(cx,top-th/2+5);c.lineTo(cx+tw/2-9,top);
+  c.lineTo(cx,top+th/2-5);c.lineTo(cx-tw/2+9,top);c.closePath();
+  c.strokeStyle=shade?'rgba(220,195,255,.5)':'rgba(255,255,255,.22)';
+  c.lineWidth=1.4;c.stroke();
+  c.beginPath();c.moveTo(cx-tw/2,top);c.lineTo(cx,top-th/2);c.lineTo(cx+tw/2,top);
+  c.strokeStyle='rgba(255,244,210,.55)';c.lineWidth=1.8;c.stroke();
   // terrain props
   c.save();c.translate(cx,top);
   if(terrain==='forest'){for(const[ox,s]of[[-12,1],[10,.8],[0,1.15]]){
@@ -189,7 +196,7 @@ export function drawUnit(c,u,x,y,s=1,t=0,opts={}){
 function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   const bob=Math.sin(t*2.4+u.uid*1.7)*2;
   const hurt=opts.flash?1:0;
-  c.save();c.translate(x,y+bob);c.scale(s*(u.side==='enemy'?-1:1),s);
+  c.save();c.translate(x,y+bob);c.scale(s*(u.side==='enemy'?-1:1)*0.92,s*1.14);
   // contact shadow
   c.beginPath();c.ellipse(0,4,26,8,0,0,7);c.fillStyle='rgba(0,0,0,.45)';c.fill();
   if(opts.shade){const g=c.createRadialGradient(0,-34,4,0,-34,58);
