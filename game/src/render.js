@@ -2,12 +2,20 @@
 import {W,H,rr,panel,txt,fitTxt,backdrop,grain,isoTile,drawUnit,hpBar,abilityIcon} from './art.js';
 import {CLASSES,ABILITIES,SPEC,ACTS,RANKS,TERRAINS} from './data.js';
 import {GW,GH,inShade,moveRange,attackTiles,forecast,currentUnit,terrainAt} from './state.js';
-// V6 measured zones (1280x720): topbar 0-46 · banner 16-812x54-96 ·
-// turn 828-1264x54-96 · board diamond 180-1100x126-526, extrusion to 548 ·
-// forecast 16-316x560-684 · abilities 332-964x560-684 · plan 980-1264x560-684 ·
-// spec 692-720. Every pair of zones has a real clean gap; no side panels.
-export const TW=92,TH=40,OX=594,OY=166;
+// V7 measured zones (1280x720): topbar 0-46 · banner 16-812x54-96 ·
+// turn 828-1264x54-96 · WORLD STAGE 0-1280x104-552 (ground runs edge to
+// edge, the playable grid is embedded in the valley, never a floating
+// diamond) · forecast 16-316x560-684 · abilities 332-964x560-684 ·
+// plan 980-1264x560-684 · spec 692-720. Clean gaps between every zone.
+export let TW=92,TH=40,OX=594,OY=166;
 export const iso=(gx,gy)=>[OX+(gx-gy)*TW/2,OY+(gx+gy)*TH/2];
+// Battle composition candidates, judged head to head in v7:
+//  a valley  — full-bleed ground, grid embedded in a living valley
+//  b crop    — oversized grid cropped by the frame edges
+//  c terrace — grid on a full-width stone terrace with pillars/banners
+function setComp(comp){
+  if(comp==='b'){TW=124;TH=54;OX=640;OY=112;}
+  else{TW=92;TH=40;OX=594;OY=166;}}
 export function specStrip(c,y=706){
   c.save();c.fillStyle='rgba(24,20,64,.96)';c.fillRect(0,y-14,W,28);
   c.fillStyle='#ffd97a';c.fillRect(0,y-14,W,2);
@@ -202,7 +210,78 @@ function bottomStrip(c,G,t){
   panel(c,1012,648,220,30,'#8a3a1c','#ffb35c');
   txt(c,'END TURN  [SPACE]',1122,663,15,'#ffe6b0','center','900','Verdana,sans-serif');
 }
+// The valley the battle sits in: iso ground runs past every frame edge,
+// a river and a war-road cross it, trees/rocks/crystals dress the land
+// outside the playable grid. The grid is a marked field in a world,
+// not a board floating over scenery.
+function drawValley(c,G,t,comp){
+  const st=G.battle;
+  c.save();c.beginPath();c.rect(0,104,W,448);c.clip();
+  if(comp==='c'){
+    // full-width stone terrace: trapezoid platform, steps, pillars
+    const tg=c.createLinearGradient(0,140,0,552);
+    tg.addColorStop(0,'#4a4a86');tg.addColorStop(1,'#2c2a5e');
+    c.beginPath();c.moveTo(210,150);c.lineTo(1070,150);c.lineTo(1280,552);
+    c.lineTo(0,552);c.closePath();c.fillStyle=tg;c.fill();
+    c.strokeStyle='rgba(255,217,122,.55)';c.lineWidth=2;
+    for(let i=0;i<7;i++){const y=196+i*52,f=(y-150)/402;
+      c.beginPath();c.moveTo(210-210*f,y);c.lineTo(1070+210*f,y);c.stroke();}
+    for(const px of[86,1150]){ // pillars with banners
+      c.fillStyle='#3a3878';c.fillRect(px,190,44,330);
+      c.fillStyle='#54499e';c.fillRect(px,190,14,330);
+      c.fillStyle='#ffd97a';c.fillRect(px-6,178,56,16);c.fillRect(px-6,514,56,16);
+      c.fillStyle=px<640?'#7a2c8f':'#2c5a8f';
+      c.beginPath();c.moveTo(px+8,206);c.lineTo(px+36,206);c.lineTo(px+36,300);
+      c.lineTo(px+22,282);c.lineTo(px+8,300);c.closePath();c.fill();
+      c.beginPath();c.arc(px+22,238,11,0,7);c.fillStyle='#ffd97a';c.fill();
+      c.beginPath();c.arc(px+16,234,10,0,7);c.fillStyle='#3a2a6e';c.fill();}}
+  // surrounding land tiles (deterministic), darker than the field
+  const pool=['plain','plain','plain','forest','grove','plain','hill','plain','forest','plain'];
+  for(let s=-12;s<GW+GH+12;s++)for(let gx=-8;gx<GW+8;gx++){const gy=s-gx;
+    if(gy<-6||gy>=GH+6)continue;
+    if(gx>=0&&gx<GW&&gy>=0&&gy<GH)continue;
+    const[cx,cy]=iso(gx,gy);
+    if(cx<-80||cx>W+80||cy<70||cy>590)continue;
+    const h=Math.abs((gx*73856093)^(gy*19349663))%pool.length;
+    isoTile(c,cx,cy,TW,TH,comp==='c'?'fort':pool[h],false,null);}
+  // dusk wash over the wilds so the playable field reads first
+  c.fillStyle=comp==='c'?'rgba(30,24,80,.34)':'rgba(24,18,66,.58)';
+  c.fillRect(0,104,W,448);
+  if(comp!=='c'){
+    // river along the south-west, war-road crossing east-west
+    c.strokeStyle='rgba(70,170,240,.85)';c.lineCap='round';
+    for(const[wd,col]of[[26,'rgba(46,120,210,.9)'],[16,'rgba(110,205,255,.95)']]){
+      c.lineWidth=wd;c.strokeStyle=col;c.beginPath();
+      c.moveTo(-30,470);c.quadraticCurveTo(300,540,620,512);
+      c.quadraticCurveTo(950,484,1310,540);c.stroke();}
+    c.strokeStyle='rgba(240,220,180,.5)';c.lineWidth=3;
+    c.beginPath();c.moveTo(-30,458);c.quadraticCurveTo(300,528,620,500);
+    c.quadraticCurveTo(950,472,1310,528);c.stroke();
+    // scattered dressing: pines, rocks, crystals, torches
+    for(let i=0;i<46;i++){
+      const x=(i*271)%1280,y=150+((i*167)%380);
+      const[gx,gy]=[(x-OX)/(TW/2),0];
+      // keep dressing off the playable diamond
+      const u=(x-OX)/(TW/2),v=(y-OY)/(TH/2);
+      const pgx=(u+v)/2,pgy=(v-u)/2;
+      if(pgx>-1.4&&pgx<GW+.4&&pgy>-1.4&&pgy<GH+.4)continue;
+      if(i%3===0){c.fillStyle='#2c1e12';c.fillRect(x-2,y-8,5,10);
+        c.beginPath();c.moveTo(x,y-52);c.lineTo(x+17,y-6);c.lineTo(x-17,y-6);
+        c.closePath();c.fillStyle=i%2?'#1e7a4e':'#27955e';c.fill();
+        c.beginPath();c.moveTo(x,y-52);c.lineTo(x+17,y-6);c.lineTo(x,y-6);
+        c.closePath();c.fillStyle='rgba(255,240,200,.18)';c.fill();}
+      else if(i%3===1){c.beginPath();c.moveTo(x-16,y);c.lineTo(x-6,y-20);
+        c.lineTo(x+8,y-26);c.lineTo(x+18,y);c.closePath();
+        c.fillStyle='#5a5a96';c.fill();
+        c.beginPath();c.moveTo(x-6,y-20);c.lineTo(x+8,y-26);c.lineTo(x+4,y);
+        c.lineTo(x-8,y);c.closePath();c.fillStyle='rgba(255,240,200,.22)';c.fill();}
+      else{c.beginPath();c.moveTo(x-7,y);c.lineTo(x,y-34);c.lineTo(x+7,y);
+        c.closePath();c.fillStyle='rgba(150,220,255,.9)';c.fill();
+        c.strokeStyle='#4a90c8';c.lineWidth=1.6;c.stroke();}}}
+  c.restore();
+}
 export function drawBattle(c,G,t){
+  setComp(G.comp||'a');
   backdrop(c,t,true);
   const st=G.battle;
   topbar(c,G,`BATTLE ${G.battleIdx+1}/${SPEC.battles} · ${ACTS[Math.floor(G.battleIdx/8)].name}`);
@@ -213,20 +292,25 @@ export function drawBattle(c,G,t){
   const sel=G.selected;
   const moves=sel&&sel.side==='player'?moveRange(st,sel):new Map();
   const atk=sel?attackTiles(st,sel).map(([x,y])=>x+','+y):[];
-  // extruded board base: the field is a raised stage, not a flat grid
+  // the world first, then the marked field embedded in it
+  drawValley(c,G,t,G.comp||'a');
   const bc=[iso(-1,-1),iso(GW,-1),iso(GW,GH),iso(-1,GH)];
+  // field boundary: worn stone rim + gold war-line, hugging the ground
   c.save();
-  c.beginPath();c.ellipse(640,532,440,16,0,0,7);
-  c.fillStyle='rgba(20,8,50,.45)';c.fill();
-  for(const[side,col]of[[[3,2],'#3a2a72'],[[1,2],'#54409e']]){
-    c.beginPath();c.moveTo(bc[side[0]][0],bc[side[0]][1]);
-    c.lineTo(bc[side[1]][0],bc[side[1]][1]);
-    c.lineTo(bc[side[1]][0],bc[side[1]][1]+22);
-    c.lineTo(bc[side[0]][0],bc[side[0]][1]+22);c.closePath();
-    c.fillStyle=col;c.fill();
-    c.strokeStyle='rgba(255,217,122,.9)';c.lineWidth=2.2;c.stroke();}
   c.beginPath();bc.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));
-  c.closePath();c.strokeStyle='#ffe6b0';c.lineWidth=3;c.stroke();
+  c.closePath();
+  c.strokeStyle='rgba(24,18,54,.85)';c.lineWidth=9;c.stroke();
+  c.strokeStyle='#ffd97a';c.lineWidth=3;c.stroke();
+  c.strokeStyle='rgba(255,246,220,.85)';c.lineWidth=1.2;c.stroke();
+  // boundary torches at the four corners of the field
+  for(const[px,py]of bc){
+    c.fillStyle='#3a2a18';c.fillRect(px-2,py-16,5,18);
+    const fl=1+.18*Math.sin(t*7+px);
+    const fg=c.createRadialGradient(px,py-24,1,px,py-24,17*fl);
+    fg.addColorStop(0,'rgba(255,230,170,.98)');
+    fg.addColorStop(.45,'rgba(255,150,60,.75)');
+    fg.addColorStop(1,'rgba(255,120,40,0)');
+    c.fillStyle=fg;c.beginPath();c.arc(px,py-24,17*fl,0,7);c.fill();}
   c.restore();
   // tiles back to front
   for(let s=0;s<GW+GH-1;s++)for(let gx=0;gx<GW;gx++){const gy=s-gx;
@@ -272,7 +356,8 @@ export function drawBattle(c,G,t){
       c.strokeStyle=isSel?'#ffd97a':'#ff5c7a';c.lineWidth=3.4;c.stroke();}
     const fx=G.fxUnit&&G.fxUnit[u.uid];
     // units sized to sit inside their tile (92px wide), not spill over it
-    drawUnit(c,u,cx+(fx?fx.dx:0),cy+6+(fx?fx.dy:0),u.boss?.98:.82,t,
+    drawUnit(c,u,cx+(fx?fx.dx:0),cy+6+(fx?fx.dy:0),
+      (u.boss?.98:.82)*(TW/92),t,
       {shade:inShade(u.x,u.y,st.sunPhase),flash:fx&&fx.flash>0});
     hpBar(c,cx,cy-(u.boss?100:88),54,u.hp,u.maxHp,u.side);
     if(u.side==='enemy'&&u.intent){
@@ -283,40 +368,196 @@ export function drawBattle(c,G,t){
   bottomStrip(c,G,t);
   specStrip(c);
 }
+// Campaign world map: three living biomes, a dimensional war-road,
+// landmarks, massed labelled nodes. Zones: title 54-96 · world
+// 0-1280x104-552 · squad 16-560x560-684 · next 576-964x560-684 ·
+// enter 980-1264x560-684 · spec 692-720. No overlap anywhere.
+const nodeXY=n=>[64+n.i*50,200+((n.y-160)/280)*290];
+function mapLandmark(c,kind,x,y,s=1){
+  c.save();c.translate(x,y);c.scale(s,s);
+  if(kind==='volcano'){
+    c.beginPath();c.moveTo(-70,0);c.lineTo(-18,-86);c.lineTo(14,-86);
+    c.lineTo(72,0);c.closePath();
+    const g=c.createLinearGradient(-70,0,72,0);
+    g.addColorStop(0,'#6e3a5e');g.addColorStop(.55,'#9e4a4a');g.addColorStop(1,'#5e2c44');
+    c.fillStyle=g;c.fill();
+    c.beginPath();c.ellipse(-2,-86,17,6,0,0,7);c.fillStyle='#ffb35c';c.fill();
+    c.strokeStyle='#ff8a3c';c.lineWidth=5;c.lineCap='round';
+    c.beginPath();c.moveTo(-6,-82);c.quadraticCurveTo(-16,-40,-8,-4);c.stroke();
+    c.beginPath();c.moveTo(8,-82);c.quadraticCurveTo(20,-46,30,-8);c.stroke();
+    c.fillStyle='rgba(255,220,180,.5)';
+    for(let i=0;i<5;i++){c.beginPath();
+      c.arc(-14+i*9,-102-i*13,9+i*2.4,0,7);c.fill();}}
+  else if(kind==='falls'){
+    c.fillStyle='#3a5a96';c.fillRect(-58,-96,116,96);
+    c.fillStyle='#4a74b8';c.fillRect(-58,-96,40,96);
+    for(let i=0;i<4;i++){c.fillStyle=i%2?'#8fd0ff':'#c8ecff';
+      c.fillRect(-38+i*22,-92,13,84);}
+    c.beginPath();c.ellipse(0,4,66,13,0,0,7);
+    c.fillStyle='rgba(160,220,255,.9)';c.fill();
+    c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=2.4;
+    c.beginPath();c.ellipse(0,4,48,8,0,0,7);c.stroke();
+    c.fillStyle='#2e7a52';
+    for(const px of[-72,64]){c.beginPath();c.moveTo(px,-64);
+      c.lineTo(px+15,-8);c.lineTo(px-15,-8);c.closePath();c.fill();}}
+  else{ // eclipse throne castle
+    c.fillStyle='#2c2458';
+    c.fillRect(-52,-118,104,118);c.fillRect(-78,-84,30,84);c.fillRect(48,-84,30,84);
+    c.fillStyle='#40357a';c.fillRect(-52,-118,36,118);
+    for(const[bx,bw,by]of[[-52,104,-118],[-78,30,-84],[48,30,-84]])
+      for(let i=0;i<bw;i+=16)c.fillRect(bx+i,by-13,9,13);
+    c.beginPath();c.moveTo(-58,-118);c.lineTo(0,-168);c.lineTo(58,-118);
+    c.closePath();c.fillStyle='#5e2c8f';c.fill();
+    c.strokeStyle='#d8b4fe';c.lineWidth=2.4;c.stroke();
+    c.fillStyle='#ffd97a';c.fillRect(-2,-196,4,30);
+    c.beginPath();c.moveTo(2,-196);c.lineTo(30,-188);c.lineTo(2,-180);
+    c.closePath();c.fillStyle='#c23b6e';c.fill();
+    c.fillStyle='rgba(255,205,110,.95)';
+    for(const[wx,wy]of[[-34,-92],[22,-92],[-64,-56],[60,-56],[-6,-64]])
+      c.fillRect(wx,wy,9,13);
+    c.beginPath();c.moveTo(-15,0);c.lineTo(-15,-34);
+    c.quadraticCurveTo(0,-50,15,-34);c.lineTo(15,0);c.closePath();
+    c.fillStyle='#17122e';c.fill();
+    c.strokeStyle='#ffd97a';c.lineWidth=2.4;c.stroke();}
+  c.restore();}
 export function drawMap(c,G,t){
   backdrop(c,t,true);topbar(c,G,'CAMPAIGN MAP');
-  txt(c,'24 BATTLES · 3 ACTS · THE ECLIPSE THRONE ENDS THE RUN',W/2,92,26,'#ffd97a','center','900');
-  panel(c,44,118,842,500,'#1a2038');
-  ACTS.forEach((act,a)=>{
-    const x0=70+a*272;
-    txt(c,act.name,x0+120,146,13,`hsl(${act.hue} 80% 72%)`,'center','800','Verdana,sans-serif');
-    c.fillStyle=`hsla(${act.hue} 60% 50% / .14)`;c.fillRect(x0,160,244,428);});
-  const nodes=G.nodes;
-  c.strokeStyle='rgba(230,210,160,.55)';c.lineWidth=3;c.setLineDash([7,6]);
-  c.beginPath();nodes.forEach((n,i)=>{const x=76+n.i*33,y=205+((n.y-150)/260)*330;
-    i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();c.setLineDash([]);
-  nodes.forEach(n=>{
-    const x=76+n.i*33,y=205+((n.y-150)/260)*330;
-    c.beginPath();c.arc(x,y,n.kind==='boss'?24:17,0,7);
-    c.fillStyle=n.done?'#3fae62':n.current?'#ffb35c':n.kind==='boss'?'#c23b4e':
-      n.kind==='elite'?'#7a4fd0':n.kind==='event'?'#2e7ab8':'#39415e';c.fill();
-    c.strokeStyle=n.current?'#fff3d0':'#c9a24d';c.lineWidth=n.current?4:2;c.stroke();
-    txt(c,n.kind==='boss'?'♛':n.kind==='elite'?'★':n.kind==='event'?'?':'⚔',
-      x,y+1,n.kind==='boss'?22:15,'#fff','center','900','Verdana,sans-serif');
-    if(n.current)txt(c,'YOU',x,y-36,13,'#ffd97a','center','900','Verdana,sans-serif');});
-  panel(c,906,118,330,500,'#161c30');
-  txt(c,'NEXT BATTLE',1071,150,17,'#c9a24d','center','900','Verdana,sans-serif');
-  txt(c,`BATTLE ${G.battleIdx+1} OF 24`,1071,186,24,'#ffd97a','center','900');
-  txt(c,'Win: recruit + relic + gold',1071,224,15,'#e8dfc8','center','700','Verdana,sans-serif');
-  txt(c,'Boss every 8th battle',1071,252,15,'#ff9a8a','center','700','Verdana,sans-serif');
-  txt(c,'Final boss ends the run',1071,280,15,'#cdbcf5','center','700','Verdana,sans-serif');
-  txt(c,'SQUAD',1071,330,15,'#c9a24d','center','900','Verdana,sans-serif');
+  panel(c,16,54,796,42,'#4a2f8f','#d8b4fe');
+  txt(c,'24 BATTLES · 3 ACTS · THE ECLIPSE THRONE ENDS THE RUN',414,75,18,
+    '#f3e9ff','center','900','Verdana,sans-serif');
+  panel(c,828,54,436,42,'#2a3568');
+  txt(c,'⚔ BATTLE · ★ ELITE · ? OMEN · ♛ BOSS',1046,75,15,'#ffe6b0',
+    'center','900','Verdana,sans-serif');
+  // ---- the world, edge to edge ----
+  c.save();c.beginPath();c.rect(0,104,W,448);c.clip();
+  const biomes=[
+    {x1:452,top:'#7ac74e',mid:'#4e9e4a',bot:'#2e6e44',name:'ACT I · THE VALE OF EMBERS',nc:'#fff3d0'},
+    {x1:876,top:'#4ab8d8',mid:'#2e7ab8',bot:'#1e4a86',name:'ACT II · THE DROWNED STAIR',nc:'#e2f4ff'},
+    {x1:1280,top:'#8a5ac8',mid:'#5e3a9e',bot:'#38245e',name:'ACT III · THE ECLIPSE THRONE',nc:'#f3e9ff'}];
+  let bx=0;
+  for(const b of biomes){
+    const g=c.createLinearGradient(0,104,0,552);
+    g.addColorStop(0,b.top);g.addColorStop(.55,b.mid);g.addColorStop(1,b.bot);
+    c.beginPath();c.moveTo(bx,104);
+    // wavy living border between biomes
+    for(let y=104;y<=552;y+=32)
+      c.lineTo(b.x1+Math.sin(y*.03+b.x1)*16,y);
+    c.lineTo(bx,552);c.closePath();c.fillStyle=g;c.fill();
+    bx=b.x1;}
+  // rolling hill shading + texture flecks per biome
+  for(let i=0;i<130;i++){
+    const x=(i*197)%1280,y=130+((i*149)%400);
+    c.beginPath();c.ellipse(x,y,26+(i%4)*12,7+(i%3)*3,0,0,7);
+    c.fillStyle=i%2?'rgba(255,255,230,.10)':'rgba(16,10,44,.13)';c.fill();}
+  // river through the vale, lake in the stair, shade rift at the throne
+  c.lineCap='round';
+  for(const[wd,col]of[[20,'rgba(46,140,220,.9)'],[12,'rgba(140,220,255,.95)']]){
+    c.lineWidth=wd;c.strokeStyle=col;c.beginPath();
+    c.moveTo(-20,520);c.quadraticCurveTo(180,452,330,500);
+    c.quadraticCurveTo(470,544,640,506);c.stroke();}
+  c.beginPath();c.ellipse(668,492,118,30,0,0,7);
+  c.fillStyle='rgba(110,205,255,.92)';c.fill();
+  c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=2.6;
+  c.beginPath();c.ellipse(668,492,86,19,0,0,7);c.stroke();
+  c.strokeStyle='rgba(216,180,254,.9)';c.lineWidth=5;
+  c.beginPath();c.moveTo(930,552);c.quadraticCurveTo(1010,440,980,340);
+  c.quadraticCurveTo(962,272,1018,196);c.stroke();
+  c.strokeStyle='rgba(147,51,234,.55)';c.lineWidth=13;
+  c.beginPath();c.moveTo(930,552);c.quadraticCurveTo(1010,440,980,340);
+  c.quadraticCurveTo(962,272,1018,196);c.stroke();
+  // landmarks behind the road
+  mapLandmark(c,'volcano',150,252,.92);
+  mapLandmark(c,'falls',652,258,.95);
+  mapLandmark(c,'throne',1146,316,.94);
+  // dressing: pines, palms of the stair, crystals of the throne
+  for(let i=0;i<64;i++){
+    const x=24+((i*173)%1232),y=150+((i*131)%376);
+    if(G.nodes.some(n=>{const[nx,ny]=nodeXY(n);
+      return Math.abs(nx-x)<34&&Math.abs(ny-y)<34;}))continue;
+    if(x<452){c.fillStyle='#3a2a18';c.fillRect(x-2,y-7,5,9);
+      c.beginPath();c.moveTo(x,y-44);c.lineTo(x+15,y-5);c.lineTo(x-15,y-5);
+      c.closePath();c.fillStyle=i%2?'#1e7a46':'#2fae5c';c.fill();
+      c.beginPath();c.moveTo(x,y-44);c.lineTo(x+15,y-5);c.lineTo(x,y-5);
+      c.closePath();c.fillStyle='rgba(255,240,200,.2)';c.fill();}
+    else if(x<876){c.strokeStyle='#2e6e52';c.lineWidth=4;
+      c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+4,y-24,x+12,y-36);c.stroke();
+      c.strokeStyle='#3ec97e';c.lineWidth=3.4;
+      for(const a of[-2.6,-1.9,-1.2,-.5]){c.beginPath();c.moveTo(x+12,y-36);
+        c.quadraticCurveTo(x+12+Math.cos(a)*20,y-36+Math.sin(a)*14-6,
+          x+12+Math.cos(a)*30,y-36+Math.sin(a)*20+8);c.stroke();}}
+    else{c.beginPath();c.moveTo(x-8,y);c.lineTo(x,y-38-(i%3)*8);
+      c.lineTo(x+8,y);c.closePath();
+      c.fillStyle='rgba(216,180,254,.92)';c.fill();
+      c.strokeStyle='#7a4fd0';c.lineWidth=1.6;c.stroke();}}
+  // act name banners planted in their lands
+  biomes.forEach((b,i)=>{
+    const cx=[226,664,1078][i];
+    panel(c,cx-168,116,336,30,i===0?'rgba(46,80,34,.92)':
+      i===1?'rgba(24,58,96,.92)':'rgba(52,32,96,.94)','#ffd97a');
+    txt(c,b.name,cx,131,14,b.nc,'center','900','Verdana,sans-serif');});
+  // ---- the war-road: shadow, stone bed, lit centre line ----
+  const pts=G.nodes.map(nodeXY);
+  const road=(wd,col,dy=0,dash=null)=>{c.strokeStyle=col;c.lineWidth=wd;
+    c.setLineDash(dash||[]);c.beginPath();
+    pts.forEach(([x,y],i)=>i?c.lineTo(x,y+dy):c.moveTo(x,y+dy));c.stroke();
+    c.setLineDash([]);};
+  road(17,'rgba(20,14,44,.5)',6);
+  road(15,'#8a6a4a');road(11,'#c8a878');
+  road(3,'rgba(255,246,220,.95)',0,[2,13]);
+  // travelled stretch glows gold
+  c.strokeStyle='rgba(255,205,90,.95)';c.lineWidth=5;c.beginPath();
+  pts.slice(0,G.battlesWon+1).forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+  c.stroke();
+  // ---- nodes: massed medallions with number pills ----
+  for(const n of G.nodes){
+    const[x,y]=nodeXY(n),r=n.kind==='boss'?27:20;
+    c.beginPath();c.ellipse(x,y+r*.72,r*1.05,r*.34,0,0,7);
+    c.fillStyle='rgba(16,10,40,.45)';c.fill();
+    if(n.current){const pr=r+9+3*Math.sin(t*4);
+      c.beginPath();c.arc(x,y,pr,0,7);
+      c.strokeStyle='#fff3d0';c.lineWidth=3.4;c.stroke();
+      c.beginPath();c.arc(x,y,pr+7,0,7);
+      c.strokeStyle='rgba(255,217,122,.55)';c.lineWidth=2;c.stroke();}
+    const base=n.done?'#3fae62':n.current?'#ffb35c':n.kind==='boss'?'#c23b4e':
+      n.kind==='elite'?'#7a4fd0':n.kind==='event'?'#2e9ad8':'#4a5578';
+    const g=c.createRadialGradient(x-r*.4,y-r*.45,2,x,y,r);
+    g.addColorStop(0,'#ffffff');g.addColorStop(.28,base);g.addColorStop(1,base);
+    c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=g;c.fill();
+    c.strokeStyle=n.current?'#fff3d0':'#ffd97a';
+    c.lineWidth=n.current?4:2.6;c.stroke();
+    c.beginPath();c.arc(x,y,r-4.5,Math.PI*1.02,Math.PI*1.62);
+    c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2.2;c.stroke();
+    txt(c,n.done?'✓':n.kind==='boss'?'♛':n.kind==='elite'?'★':
+      n.kind==='event'?'?':'⚔',x,y+1,n.kind==='boss'?25:18,'#fff',
+      'center','900','Verdana,sans-serif');
+    // number pill under every node
+    rr(c,x-15,y+r+3,30,17,8);c.fillStyle='rgba(20,16,48,.92)';c.fill();
+    c.strokeStyle='rgba(255,217,122,.8)';c.lineWidth=1.2;c.stroke();
+    txt(c,String(n.i+1),x,y+r+11.5,11,'#ffe6b0','center','900','Verdana,sans-serif');
+    if(n.current){
+      panel(c,x-34,y-r-40,68,24,'#8a3a1c','#ffb35c');
+      txt(c,'▼ YOU',x,y-r-28,13,'#ffe6b0','center','900','Verdana,sans-serif');}}
+  c.restore();
+  // ---- bottom strip: squad / next battle / enter ----
+  panel(c,16,560,544,124,'#2a3568');
+  txt(c,'YOUR SQUAD',288,578,14,'#ffd97a','center','900','Verdana,sans-serif');
   G.squad.forEach((id,i)=>{const cls=CLASSES.find(x=>x.id===id);
-    txt(c,`${cls.name} · ${RANKS[G.ranks[i]||0]}`,1071,362+i*30,15,'#f3e9d2','center','700','Verdana,sans-serif');});
-  txt(c,`GOLD ${G.gold} · RELICS ${G.relics.length}/${SPEC.relics}`,1071,508,14,'#ffd97a','center','800','Verdana,sans-serif');
-  txt(c,'⚔ battle · ★ elite · ? omen · ♛ boss',465,646,14,'#cfd8ea','center','800','Verdana,sans-serif');
-  panel(c,966,528,210,56,'#5a2c1c','#ffb35c');
-  txt(c,'ENTER BATTLE ▶',1071,556,18,'#ffe6b0','center','900','Verdana,sans-serif');
+    const x=66+i*92;
+    drawUnit(c,{uid:i+2,side:'player',hue:cls.hue,sil:cls.sil},x,646,.52,t,{});
+    fitTxt(c,cls.name,x,664,88,11,'#ffffff');
+    txt(c,RANKS[G.ranks[i]||0],x,678,9,'#cdbcf5','center','800','Verdana,sans-serif');});
+  panel(c,576,560,388,124,'#232c58');
+  txt(c,'NEXT BATTLE',770,578,14,'#ffd97a','center','900','Verdana,sans-serif');
+  fitTxt(c,`BATTLE ${G.battleIdx+1} OF 24 · ${ACTS[Math.floor(G.battleIdx/8)].name.split('· ')[1]}`,
+    770,606,368,20,'#ffffff');
+  txt(c,'Win: recruit + relic + gold · Boss every 8th',770,634,13,'#e2e8ff',
+    'center','700','Verdana,sans-serif');
+  txt(c,`GOLD ${G.gold} · RELICS ${G.relics.length}/${SPEC.relics} · WON ${G.battlesWon}/24`,
+    770,660,13,'#8fe388','center','800','Verdana,sans-serif');
+  panel(c,980,560,284,124,'#2a3568');
+  txt(c,'THE SHADE IS MOVING',1122,584,13,'#d8b4fe','center','900','Verdana,sans-serif');
+  panel(c,1004,600,236,56,'#8a3a1c','#ffb35c');
+  txt(c,'ENTER BATTLE ▶',1122,628,19,'#ffe6b0','center','900','Verdana,sans-serif');
   specStrip(c);grain(c);
 }
 export function drawCodex(c,G,t){
@@ -342,24 +583,120 @@ export function drawCodex(c,G,t){
     W/2,646,15,'#cdbcf5','center','800','Verdana,sans-serif');
   specStrip(c);grain(c);
 }
+// Recruit: three big painted character cards standing in the war camp.
+// Zones: title 54-96 · sub 104-132 · cards 56/465/874 x148-648 (w350,
+// 59px gaps) · skip pill 656-684 · spec 692-720. Zero overlap.
 export function drawDraft(c,G,t){
   backdrop(c,t);topbar(c,G,'RECRUIT');
-  txt(c,'CHOOSE 1 OF 3 — THE SHADE NEEDS NEW BLOOD',W/2,96,28,'#ffd97a','center','900');
-  txt(c,`Squad ${G.squad.length}/6 · Battle ${G.battleIdx+1} won · +120 gold`,W/2,128,16,'#e8dfc8','center','700','Verdana,sans-serif');
+  panel(c,240,54,800,42,'#4a2f8f','#d8b4fe');
+  txt(c,'CHOOSE 1 OF 3 — THE SHADE NEEDS NEW BLOOD',640,75,19,'#f3e9ff',
+    'center','900','Verdana,sans-serif');
+  txt(c,`Squad ${G.squad.length}/6 · Battle ${G.battleIdx+1} won · +120 gold · every recruit strikes ×2 from shade`,
+    640,118,15,'#ffe6b0','center','800','Verdana,sans-serif');
+  // war-camp ground the cards stand on: tents, banners, firelight
+  c.save();c.beginPath();c.rect(0,560,W,132);c.clip();
+  const gg=c.createLinearGradient(0,560,0,692);
+  gg.addColorStop(0,'#3e7a4a');gg.addColorStop(1,'#23402e');
+  c.fillStyle=gg;c.fillRect(0,560,W,132);
+  for(let i=0;i<40;i++){c.beginPath();
+    c.ellipse((i*211)%1280,580+((i*67)%100),30,6,0,0,7);
+    c.fillStyle=i%2?'rgba(255,255,220,.09)':'rgba(10,30,16,.16)';c.fill();}
+  for(const tx of[16,1218]){ // camp tents at the frame edges
+    c.beginPath();c.moveTo(tx-46,668);c.lineTo(tx,588);c.lineTo(tx+46,668);
+    c.closePath();c.fillStyle='#8a4a3a';c.fill();
+    c.beginPath();c.moveTo(tx,588);c.lineTo(tx+46,668);c.lineTo(tx,668);
+    c.closePath();c.fillStyle='rgba(255,220,180,.22)';c.fill();
+    c.beginPath();c.moveTo(tx-13,668);c.lineTo(tx,622);c.lineTo(tx+13,668);
+    c.closePath();c.fillStyle='#2c1a12';c.fill();
+    c.fillStyle='#ffd97a';c.fillRect(tx-1.5,562,3,28);
+    c.beginPath();c.moveTo(tx+1,562);c.lineTo(tx+24,568);c.lineTo(tx+1,575);
+    c.closePath();c.fillStyle='#c23b6e';c.fill();}
+  c.restore();
+  const roles=[['★ RECOMMENDED','#8fe388'],['FOR BURST','#ffb35c'],['FOR CONTROL','#8fd0ff']];
   G.draft.forEach((cls,i)=>{
-    const x=190+i*310,y=158,w=280,h=430;
-    panel(c,x,y,w,h,'#1a2038',i===0?'#8fe388':'#c9a24d');
-    txt(c,['RECOMMENDED','FOR BURST','FOR CONTROL'][i],x+w/2,y+28,13,
-      i===0?'#8fe388':'#cfd8ea','center','900','Verdana,sans-serif');
-    drawUnit(c,{uid:i+3,side:'player',hue:cls.hue,sil:cls.sil},x+w/2,y+186,1.15,t,{shade:i===1});
-    fitTxt(c,cls.name.toUpperCase(),x+w/2,y+228,w-16,26,'#ffd97a');
-    txt(c,`${cls.school} · HP ${cls.hp} · ATK ${cls.atk} · DEF ${cls.def}`,x+w/2,y+262,15,'#e8dfc8','center','700','Verdana,sans-serif');
-    txt(c,`SPD ${cls.spd} · MOVE ${cls.move} · RANGE ${cls.range}`,x+w/2,y+288,15,'#cfd8ea','center','700','Verdana,sans-serif');
+    const x=56+i*409,y=148,w=350,h=500;
+    // card body with school-hue wash
+    c.save();c.shadowColor='rgba(8,4,32,.65)';c.shadowBlur=14;c.shadowOffsetY=7;
+    rr(c,x,y,w,h,16);
+    const cg=c.createLinearGradient(x,y,x,y+h);
+    cg.addColorStop(0,`hsl(${cls.hue} 52% 34%)`);
+    cg.addColorStop(.5,'#2a3568');cg.addColorStop(1,'#1e2650');
+    c.fillStyle=cg;c.fill();c.restore();
+    rr(c,x,y,w,h,16);c.strokeStyle=i===0?'#8fe388':'#ffd97a';
+    c.lineWidth=3;c.stroke();
+    rr(c,x+5,y+5,w-10,h-10,13);
+    c.strokeStyle='rgba(255,240,200,.4)';c.lineWidth=1.2;c.stroke();
+    // role ribbon
+    rr(c,x+70,y-1,210,34,9);c.fillStyle='rgba(18,14,44,.94)';c.fill();
+    c.strokeStyle=roles[i][1];c.lineWidth=2;c.stroke();
+    txt(c,roles[i][0],x+w/2,y+16,15,roles[i][1],'center','900','Verdana,sans-serif');
+    // portrait window: a painted scene in the class's own colours
+    const px=x+18,py=y+44,pw=w-36,ph=178;
+    c.save();rr(c,px,py,pw,ph,12);c.clip();
+    const sg=c.createLinearGradient(px,py,px,py+ph);
+    sg.addColorStop(0,`hsl(${cls.hue} 82% 62%)`);
+    sg.addColorStop(.55,`hsl(${(cls.hue+40)%360} 76% 48%)`);
+    sg.addColorStop(1,`hsl(${cls.hue} 64% 30%)`);
+    c.fillStyle=sg;c.fillRect(px,py,pw,ph);
+    // eclipse sun + halo in every portrait
+    const halo=c.createRadialGradient(px+pw-58,py+48,4,px+pw-58,py+48,86);
+    halo.addColorStop(0,'rgba(255,236,180,.98)');
+    halo.addColorStop(1,'rgba(255,180,80,0)');
+    c.fillStyle=halo;c.fillRect(px+pw-150,py-40,180,180);
+    c.beginPath();c.arc(px+pw-58,py+48,27,0,7);c.fillStyle='#ffd97a';c.fill();
+    c.beginPath();c.arc(px+pw-70,py+42,25,0,7);
+    c.fillStyle=`hsl(${cls.hue} 60% 40%)`;c.fill();
+    // layered hills + ground the hero stands on
+    for(const[base,amp,col]of[[py+128,26,`hsla(${cls.hue} 55% 34% / .8)`],
+        [py+152,20,`hsl(${cls.hue} 58% 28%)`]]){
+      c.beginPath();c.moveTo(px,py+ph);
+      for(let hx=0;hx<=pw;hx+=26)
+        c.lineTo(px+hx,base-Math.abs(Math.sin(hx*.03+i))*amp);
+      c.lineTo(px+pw,py+ph);c.closePath();c.fillStyle=col;c.fill();}
+    c.beginPath();c.ellipse(x+w/2,py+ph-14,86,15,0,0,7);
+    c.fillStyle='rgba(14,10,36,.5)';c.fill();
+    // side props per portrait so no two scenes read alike
+    for(const ox of[px+34,px+pw-30]){
+      c.fillStyle='#2c1e12';c.fillRect(ox-2,py+ph-40,5,26);
+      c.beginPath();c.moveTo(ox,py+ph-104);c.lineTo(ox+19,py+ph-36);
+      c.lineTo(ox-19,py+ph-36);c.closePath();
+      c.fillStyle=`hsl(${(cls.hue+90)%360} 62% 32%)`;c.fill();
+      c.beginPath();c.moveTo(ox,py+ph-104);c.lineTo(ox+19,py+ph-36);
+      c.lineTo(ox,py+ph-36);c.closePath();
+      c.fillStyle='rgba(255,240,200,.2)';c.fill();}
+    drawUnit(c,{uid:i+3,side:'player',hue:cls.hue,sil:cls.sil},
+      x+w/2,py+ph-16,1.72,t,{shade:i===1});
+    c.restore();
+    rr(c,px,py,pw,ph,12);c.strokeStyle='#ffd97a';c.lineWidth=2.4;c.stroke();
+    // name plate
+    fitTxt(c,cls.name.toUpperCase(),x+w/2,y+248,w-24,30,'#ffd97a');
+    txt(c,`${cls.school} · ${cls.blurb}`,x+w/2,y+272,13,'#e2d4ff',
+      'center','700','Verdana,sans-serif');
+    // stat chips with bars: HP ATK DEF / SPD MOV RNG
+    const stats=[['HP',cls.hp,40],['ATK',cls.atk,20],['DEF',cls.def,10],
+      ['SPD',cls.spd,14],['MOV',cls.move,7],['RNG',cls.range,5]];
+    stats.forEach(([n,v,mx],j)=>{
+      const cx=x+18+(j%3)*108,cy=y+288+Math.floor(j/3)*40;
+      rr(c,cx,cy,100,34,8);c.fillStyle='rgba(14,16,40,.82)';c.fill();
+      c.strokeStyle='rgba(255,217,122,.55)';c.lineWidth=1.2;c.stroke();
+      txt(c,`${n} ${v}`,cx+50,cy+11,13,'#ffffff','center','900','Verdana,sans-serif');
+      rr(c,cx+8,cy+22,84,6,3);c.fillStyle='rgba(255,255,255,.18)';c.fill();
+      rr(c,cx+8,cy+22,84*Math.min(1,v/mx),6,3);
+      c.fillStyle=`hsl(${cls.hue} 90% 64%)`;c.fill();});
+    // ability rows: medallion art differs per kind, power big
     const ab=ABILITIES.filter(a=>a.cls===cls.id);
-    ab.forEach((a,j)=>txt(c,`${a.name} — ${a.power} ${a.kind.toUpperCase()}`,
-      x+w/2,y+314+j*22,13,'#cdbcf5','center','700','Verdana,sans-serif'));
-    txt(c,`[${i+1}] RECRUIT`,x+w/2,y+h-24,16,'#ffe6b0','center','900','Verdana,sans-serif');});
-  txt(c,'[X] SKIP FOR +60 GOLD',W/2,646,16,'#cfd8ea','center','800','Verdana,sans-serif');
+    ab.forEach((a,j)=>{
+      const ay=y+374+j*22;
+      abilityIcon(c,x+36,ay,12,a.kind,cls.hue);
+      fitTxt(c,a.name,x+58,ay,196,15,'#ffffff','left');
+      txt(c,`${a.power}`,x+w-64,ay,17,'#ffd97a','right','900','Verdana,sans-serif');
+      txt(c,a.kind.toUpperCase(),x+w-16,ay,10,'#cdbcf5','right','800','Verdana,sans-serif');});
+    // recruit button
+    panel(c,x+55,y+h-44,240,36,i===0?'#2e6e34':'#8a3a1c',
+      i===0?'#8fe388':'#ffb35c');
+    txt(c,`[${i+1}] RECRUIT`,x+w/2,y+h-26,17,'#ffe6b0','center','900','Verdana,sans-serif');});
+  panel(c,520,656,240,30,'#2a3568');
+  txt(c,'[X] SKIP FOR +60 GOLD',640,671,14,'#e2e8ff','center','900','Verdana,sans-serif');
   specStrip(c);grain(c);
 }
 export function drawEvent(c,G,t,shop=false){

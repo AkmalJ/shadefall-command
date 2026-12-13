@@ -9,7 +9,8 @@ const qs=new URLSearchParams(location.search);
 const G={seed:+(qs.get('seed')||7),scene:'title',gold:180,relics:[],squad:['knight','ranger','pyro','cleric','rogue'],
   ranks:[0,0,0,0,0],battleIdx:0,battlesWon:0,totalShadeKills:0,campaignWon:false,score:0,
   battle:null,selected:null,target:null,ability:null,plan:'',plan2:'',draft:[],nodes:campaignMap(7),
-  muted:false,fxUnit:{},particles:[],floaters:[],shake:0,animating:false};
+  muted:false,fxUnit:{},particles:[],floaters:[],shake:0,animating:false,
+  comp:qs.get('comp')||'a'};
 window.__game=G;window.__audio=AudioSys;
 function startBattle(idx){
   G.battleIdx=idx;G.battle=newBattle(G.seed,idx,G.squad,G.relics);
@@ -91,9 +92,9 @@ cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect();
   const mx=(e.clientX-r.left)*1280/r.width,my=(e.clientY-r.top)*720/r.height;
   if(G.scene==='title'){G.scene='map';AudioSys.sfx('map');return;}
-  if(G.scene==='map'){if(mx>966&&mx<1176&&my>528&&my<584)startBattle(G.battlesWon);return;}
+  if(G.scene==='map'){if(mx>1004&&mx<1240&&my>600&&my<656)startBattle(G.battlesWon);return;}
   if(G.scene==='draft'){G.draft.forEach((cls,i)=>{
-    if(mx>190+i*310&&mx<470+i*310&&my>158&&my<588)recruit(i);});return;}
+    if(mx>56+i*409&&mx<406+i*409&&my>148&&my<648)recruit(i);});return;}
   if(G.scene!=='battle'||G.animating)return;
   if(mx>1012&&mx<1232&&my>648&&my<678){endTurn(G.battle);AudioSys.sfx('endturn');afterAction();return;}
   // ability cards (bottom strip zone 344..950 x 572..672)
