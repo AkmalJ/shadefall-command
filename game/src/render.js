@@ -1054,11 +1054,13 @@ const _sqCache={};
 export function squareTile(c,gx,gy,terrain,shade,highlight){
   const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
   const key=[BOARD,terrain,shade?1:0,highlight||'',gx,gy,cw,ch].join('|');
-  if(!_sqCache[key]){const[off,oc]=mkCanvas(cw+4,ch+52);
-    oc.translate(-(cx-cw/2)+2,-(cy-ch/2)+50);
+  // V21: cache canvas wider than the cell — the old cw+4 clipped the
+  // east face, cast shadow and prop edges, which read as torn tiles.
+  if(!_sqCache[key]){const[off,oc]=mkCanvas(cw+40,ch+64);
+    oc.translate(-(cx-cw/2)+20,-(cy-ch/2)+54);
     _squareTileRaw(oc,gx,gy,terrain,shade,highlight);
     _sqCache[key]=off;}
-  c.drawImage(_sqCache[key],cx-cw/2-2,cy-ch/2-50,cw+4,ch+52);}
+  c.drawImage(_sqCache[key],cx-cw/2-20,cy-ch/2-54,cw+40,ch+64);}
 function _squareTileFlatV8(c,gx,gy,terrain,shade,highlight){
   const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
   const x=cx-cw/2,y=cy-ch/2;
@@ -1280,9 +1282,11 @@ export function tilePattern(c,x,ty,cw,ch,ter,rnd){
 // V20: lifts raised ~40% so elevation reads as volume, not tint.
 // Anchor, range ticks and shade wash all read TER_LIFT, so units
 // rise with their slab and the uniform anchor rule still holds.
-export const TER_LIFT={plain:5,forest:10,grove:10,thorn:9,hill:20,spire:24,
-  fort:18,ruin:14,shrine:16,crystal:13,bridge:13,ember:8,lava:8,ash:8,
-  water:2,ice:3};
+// V21 lifts: one measured ladder, every step >=2px apart so elevation
+// tiers read at screenshot scale without units floating off their tile.
+export const TER_LIFT={plain:6,forest:12,grove:12,thorn:10,hill:22,spire:26,
+  fort:20,ruin:15,shrine:18,crystal:14,bridge:14,ember:9,lava:9,ash:9,
+  water:2,ice:4};
 function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
   const x=cx-cw/2,y=cy-ch/2,lift=TER_LIFT[terrain]??3,ty=y-lift;
@@ -1297,15 +1301,15 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   // darker east face — the board reads as raised iso blocks, not a
   // flat checker. Parallelograms tile the grid with no gaps; the
   // east wedge is the next cell's shadow grout.
-  const SH=12;
+  const SH=16; // V21: stronger consistent shear, closer to iso
   const topPath=(inset=0)=>{c.beginPath();
     c.moveTo(x+SH+inset,ty+inset);c.lineTo(x+cw-inset,ty+inset);
     c.lineTo(x+cw-SH-inset,ty+ch-inset);c.lineTo(x+inset,ty+ch-inset);
     c.closePath();};
   // cast shadow of the slab onto the cell below-left
-  c.fillStyle='rgba(8,18,14,.38)';
-  c.beginPath();c.moveTo(x-7,ty+ch+2);c.lineTo(x+cw-SH-2,ty+ch+2);
-  c.lineTo(x+cw-SH-9,y+ch+7);c.lineTo(x-13,y+ch+7);c.closePath();c.fill();
+  c.fillStyle='rgba(8,18,14,.30)';
+  c.beginPath();c.moveTo(x-4,ty+ch+2);c.lineTo(x+cw-SH-2,ty+ch+2);
+  c.lineTo(x+cw-SH-6,y+ch+5);c.lineTo(x-8,y+ch+5);c.closePath();c.fill();
   // east face: darkest plane, one light from the eclipse upper-right
   const eg2=c.createLinearGradient(x+cw-SH,ty,x+cw,ty+ch);
   eg2.addColorStop(0,`hsl(${base} ${Math.round(bsat*.6)}% ${Math.max(10,bl-27)}%)`);
@@ -1346,11 +1350,16 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   c.fillStyle=g;c.fill();
   c.save();c.clip();
   tilePattern(c,x,ty,cw,ch,ter,rnd);
-  // bevel light: lit top edge, shaded bottom/right inner edges
-  c.fillStyle='rgba(255,248,224,.42)';c.fillRect(x,ty,cw,2.6);
-  c.fillStyle='rgba(255,248,224,.20)';c.fillRect(x,ty,2.6,ch);
-  c.fillStyle='rgba(8,12,20,.30)';c.fillRect(x,ty+ch-3.4,cw,3.4);
-  c.fillStyle='rgba(8,12,20,.22)';c.fillRect(x+cw-3.4,ty,3.4,ch);
+  // V21 bevel follows the parallelogram edges (axis-aligned rects
+  // inside a sheared top were the main "aneh" read): lit north-west
+  // inner rim, shaded south-east inner rim, same light every tile.
+  c.lineCap='round';
+  c.strokeStyle='rgba(255,248,224,.45)';c.lineWidth=2.6;
+  c.beginPath();c.moveTo(x+SH+2,ty+2);c.lineTo(x+cw-3,ty+2);
+  c.moveTo(x+SH+2,ty+2);c.lineTo(x+3,ty+ch-3);c.stroke();
+  c.strokeStyle='rgba(8,12,20,.32)';c.lineWidth=3;
+  c.beginPath();c.moveTo(x+3,ty+ch-2.4);c.lineTo(x+cw-SH-3,ty+ch-2.4);
+  c.moveTo(x+cw-2.4,ty+3);c.lineTo(x+cw-SH-2.4,ty+ch-3);c.stroke();
   // V14: thinner shade wash — band reads by border+wash, tile texture
   // underneath stays crisp instead of milky (burik).
   if(shade){c.fillStyle='rgba(109,40,217,.38)';c.fillRect(x,ty,cw,ch);
@@ -1376,7 +1385,7 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   // terrain props with mass + cast shadow, standing on the raised top.
   // Prop base cy+9-lift: same ground plane as the unit anchor
   // (cy+4-lift), 5px behind the feet, on every terrain.
-  c.save();c.translate(cx,cy+9-lift);c.scale(.76,.76);
+  c.save();c.translate(cx,cy+9-lift);c.scale(.68,.68);
   c.beginPath();c.ellipse(-9,4,30,7,-.1,0,7);
   c.fillStyle='rgba(10,16,14,.38)';c.fill();
   if(terrain==='plain'){
@@ -1790,17 +1799,20 @@ function _sceneryHorizon(c){
     c.ellipse(x0-70+((i*211)%(x1-x0+140)),y1+2+((i*67)%44),
       4+(i%3)*3,1.8+(i%2)*1.4,0,0,7);c.fill();}
   // side clusters with depth: far small, near large, never on the rim
-  const clusters=[[52,268,.8],[96,330,1.05],[44,428,1.35],[104,500,1.1],
-    [1228,272,.85],[1186,344,1.1],[1240,440,1.4],[1176,506,1.05]];
+  // V21 measured side zones: board rim outer edge x=126 / x=1154.
+  // Every scenery mass stays inside x<=118 or x>=1162, clear of rim,
+  // towers and HUD — nothing half-clipped behind the board any more.
+  const clusters=[[44,258,.7],[38,428,1.02],[80,500,.9],
+    [1236,262,.72],[1244,440,1.05],[1202,506,.88]];
   for(const[x,y,s]of clusters){pineTree(c,x,y,s);
-    pineTree(c,x+(x<640?34:-34),y+16,s*.72);}
-  for(const[x,y,s]of[[70,386,1],[1214,398,1.1],[58,528,.9],[1226,532,.95]])
+    pineTree(c,x+(x<640?26:-26),y+14,s*.66);}
+  for(const[x,y,s]of[[62,382,.88],[1220,394,.94],[52,528,.8],[1230,532,.84]])
     rockMass(c,x,y,s);
   // V17 side landmarks (benchmark depth): windmill on the left
   // rise, eclipse shrine gate on the right, cliff strata under the
   // side ground, flower foreground — arena stays the main stage.
   // windmill: tapered stone tower, lit window, four lattice sails
-  c.save();c.translate(58,330);
+  c.save();c.translate(62,336);c.scale(.76,.76); // sails span x~14..110
   c.beginPath();c.ellipse(-4,4,40,8,-.08,0,7);
   c.fillStyle='rgba(10,26,18,.45)';c.fill();
   const twg=c.createLinearGradient(-20,-104,20,0);
@@ -1833,7 +1845,7 @@ function _sceneryHorizon(c){
   c.beginPath();c.arc(0,-104,5.4,0,7);c.fillStyle='#8a6a24';c.fill();
   c.restore();
   // eclipse shrine gate right: twin pillars, lintel, hanging banner
-  c.save();c.translate(1222,356);
+  c.save();c.translate(1218,362);c.scale(.76,.76); // gate spans x~1174..1262
   c.beginPath();c.ellipse(0,4,44,8,-.06,0,7);
   c.fillStyle='rgba(16,12,40,.5)';c.fill();
   for(const px of[-26,26]){
@@ -1865,7 +1877,7 @@ function _sceneryHorizon(c){
   c.restore();
   // cliff strata: the side ground is a floating shelf edge
   for(const[edge,dir]of[[0,1],[1280,-1]]){
-    for(let i=0;i<5;i++){const yy=468+i*18,ww=118-i*15;
+    for(let i=0;i<5;i++){const yy=468+i*18,ww=96-i*13;
       c.beginPath();
       c.moveTo(edge,yy);c.lineTo(edge+dir*ww,yy+7);
       c.lineTo(edge+dir*(ww-26),yy+19);c.lineTo(edge,yy+18);
@@ -1876,7 +1888,7 @@ function _sceneryHorizon(c){
       c.beginPath();c.moveTo(edge,yy);
       c.lineTo(edge+dir*ww,yy+7);c.stroke();}}
   // flower foreground bottom corners + god-ray wash from eclipse
-  for(let i=0;i<64;i++){const x=i<32?(i*37)%150:1130+(i*41)%150;
+  for(let i=0;i<64;i++){const x=i<32?6+(i*37)%106:1168+(i*41)%106;
     const y=500+((i*53)%46);
     c.strokeStyle='rgba(30,110,60,.8)';c.lineWidth=1.6;
     c.beginPath();c.moveTo(x,y+8);c.lineTo(x,y);c.stroke();
@@ -1884,12 +1896,13 @@ function _sceneryHorizon(c){
     for(let p=0;p<5;p++){const a=p*Math.PI*2/5;
       c.beginPath();c.arc(x+Math.cos(a)*3,y+Math.sin(a)*3,2.5,0,7);c.fill();}
     c.beginPath();c.arc(x,y,1.8,0,7);c.fillStyle='#ffb35c';c.fill();}
-  const ray=c.createLinearGradient(70,150,420,552);
+  // V21 god-ray confined to the left side zone, never across board
+  const ray=c.createLinearGradient(20,150,118,552);
   ray.addColorStop(0,'rgba(255,214,140,.20)');
   ray.addColorStop(1,'rgba(255,214,140,0)');
   c.fillStyle=ray;
-  c.beginPath();c.moveTo(46,150);c.lineTo(120,150);
-  c.lineTo(430,552);c.lineTo(210,552);c.closePath();c.fill();
+  c.beginPath();c.moveTo(8,150);c.lineTo(64,150);
+  c.lineTo(118,552);c.lineTo(28,552);c.closePath();c.fill();
   // foreground grass silhouettes at the very bottom corners
   c.strokeStyle='rgba(12,40,26,.85)';c.lineWidth=3;c.lineCap='round';
   for(let i=0;i<46;i++){const x=i<23?i*7:1280-(i-23)*7;
@@ -2182,10 +2195,10 @@ export function drawBattle(c,G,t){
       if(!inShade(gx,gy,sp))continue;
       const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
       const lf=TER_LIFT[st.terrain[gy][gx]]??3;
-      // V20 wash follows the sheared top face (SH=9, see tile)
+      // V21 wash follows the sheared top face exactly (SH=16, see tile)
       const tx=cx-cw/2,tt=cy-ch/2-lf;
-      c.beginPath();c.moveTo(tx+14,tt+2);c.lineTo(tx+cw-2,tt+2);
-      c.lineTo(tx+cw-14,tt+ch-2);c.lineTo(tx+2,tt+ch-2);c.closePath();
+      c.beginPath();c.moveTo(tx+18,tt+2);c.lineTo(tx+cw-2,tt+2);
+      c.lineTo(tx+cw-18,tt+ch-2);c.lineTo(tx+2,tt+ch-2);c.closePath();
       c.globalAlpha=.20+.08*Math.sin(t*2.6+gx*.7);
       c.fillStyle='#a855f7';c.fill();
       c.globalAlpha=.9;c.strokeStyle='#e9d5ff';c.lineWidth=2.2;
@@ -2254,7 +2267,7 @@ export function drawBattle(c,G,t){
     // birds in the side sky gaps, never over the board or banner
     c.strokeStyle='rgba(30,22,64,.85)';c.lineWidth=2.2;c.lineCap='round';
     for(let i=0;i<6;i++){
-      const bx=(i<3?18:1166)+((t*22+i*37)%92);
+      const bx=(i<3?16:1172)+((t*22+i*37)%84);
       const by=168+i*34+Math.sin(t*2.2+i*1.9)*7;
       const flap=Math.sin(t*9+i*2.1)*4.4;
       c.beginPath();c.moveTo(bx-8,by+flap);
@@ -2275,7 +2288,7 @@ export function drawBattle(c,G,t){
     // bottom line on every terrain). Elevation still raises the
     // whole slab+unit together, deliberately. HP/intent offsets are
     // fixed from the anchor: HP bar 80px above feet (92 boss).
-    const us=square?(u.boss?.88:.76):(u.boss?.98:.82)*(TW/92);
+    const us=square?(u.boss?.85:.73):(u.boss?.98:.82)*(TW/92);
     const ulift=square?(TER_LIFT[st.terrain[u.y][u.x]]??3):0;
     const anchorY=cy+(square?4-ulift:6);
     if(isSel||isTgt){const pr=30+3*Math.sin(t*4);
