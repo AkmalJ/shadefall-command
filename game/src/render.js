@@ -240,13 +240,14 @@ function _cloudSea(c,y,alpha=.5){
     c.beginPath();c.ellipse(cx,cy,84,15,0,0,7);c.fill();}}
 // Floating island arena: grass top with the violet shade band cutting
 // diagonally across it, strata cliff underside, waterfall, pines.
-function _island(c,cx,cy,w,band=true){
+function _island(c,cx,cy,w,band=true,depth=1){
   const hw=w/2,hh=w*.125;
-  // underside cliff, tapering strata
+  // underside cliff, tapering strata (depth<1 = shallower island so
+  // the underside ends inside its measured zone, above the menu)
   c.beginPath();
-  c.moveTo(cx-hw,cy);c.quadraticCurveTo(cx-hw*.72,cy+hh*1.5,cx-hw*.3,cy+hh*2.5);
-  c.lineTo(cx-hw*.06,cy+hh*3.3);c.lineTo(cx+hw*.2,cy+hh*2.7);
-  c.quadraticCurveTo(cx+hw*.66,cy+hh*1.6,cx+hw,cy);
+  c.moveTo(cx-hw,cy);c.quadraticCurveTo(cx-hw*.72,cy+hh*1.5*depth,cx-hw*.3,cy+hh*2.5*depth);
+  c.lineTo(cx-hw*.06,cy+hh*3.3*depth);c.lineTo(cx+hw*.2,cy+hh*2.7*depth);
+  c.quadraticCurveTo(cx+hw*.66,cy+hh*1.6*depth,cx+hw,cy);
   c.closePath();
   const cg=c.createLinearGradient(cx-hw,cy,cx+hw,cy+hh*3);
   cg.addColorStop(0,'#6a5a8e');cg.addColorStop(.5,'#463a6e');
@@ -307,28 +308,38 @@ function _island(c,cx,cy,w,band=true){
   c.strokeStyle='rgba(255,246,220,.65)';c.lineWidth=2;c.stroke();
   // waterfall off the left lip into mist
   const wx=cx-hw*.86,wy=cy+hh*.4;
-  const wg=c.createLinearGradient(wx,wy,wx,wy+hh*2.6);
+  const wg=c.createLinearGradient(wx,wy,wx,wy+hh*2.6*depth);
   wg.addColorStop(0,'rgba(205,242,255,.9)');
   wg.addColorStop(1,'rgba(205,242,255,0)');
-  c.fillStyle=wg;c.fillRect(wx,wy,15,hh*2.6);
+  c.fillStyle=wg;c.fillRect(wx,wy,15,hh*2.6*depth);
   c.fillStyle='rgba(255,255,255,.8)';
-  for(let i=0;i<4;i++)c.fillRect(wx+2+i*3.6,wy+4,1.7,hh*2.2);
+  for(let i=0;i<4;i++)c.fillRect(wx+2+i*3.6,wy+4,1.7,hh*2.2*depth);
   c.fillStyle='rgba(255,246,235,.5)';
   for(const[ox,r]of[[-14,20],[6,26],[26,17]]){
-    c.beginPath();c.ellipse(wx+7+ox,wy+hh*2.6+4,r,r*.42,0,0,7);c.fill();}}
-function _titleChips(c,x,y,align='left'){
+    c.beginPath();c.ellipse(wx+7+ox,wy+hh*2.6*depth+4,r,r*.42,0,0,7);c.fill();}}
+function _titleChips(c,x,y,align='left',cols=6){
   const chips=[`${SPEC.forms} UNIT FORMS`,`${SPEC.abilities} ABILITIES`,
     `${SPEC.foes} FOES`,`${SPEC.bosses} BOSSES`,`${SPEC.battles} BATTLES`,
     `${SPEC.relics} RELICS`];
-  const w=124,gap=8,total=chips.length*w+(chips.length-1)*gap;
-  let sx=align==='center'?x-total/2:x;
-  chips.forEach(s=>{
-    rr(c,sx,y,w,30,9);c.fillStyle='rgba(18,14,48,.88)';c.fill();
+  // cols=3: measured 3x2 grid filling the 544px title column exactly
+  // (3*176+2*8=544, rows 32px + 8 gap). cols=6: single row (b/d).
+  const w=cols===3?176:124,h=cols===3?32:30,gap=8;
+  const total=cols*w+(cols-1)*gap;
+  const sx0=align==='center'?x-total/2:x;
+  chips.forEach((s,i)=>{
+    const sx=sx0+(i%cols)*(w+gap),sy=y+Math.floor(i/cols)*(h+gap);
+    rr(c,sx,sy,w,h,9);c.fillStyle='rgba(18,14,48,.88)';c.fill();
     c.strokeStyle='#ffd97a';c.lineWidth=1.8;c.stroke();
-    c.fillStyle='rgba(255,246,220,.30)';c.fillRect(sx+8,y+2,w-16,2);
-    txt(c,s,sx+w/2,y+15,12.5,'#ffe6b0','center','900','Verdana,sans-serif');
-    sx+=w+gap;});}
+    c.fillStyle='rgba(255,246,220,.30)';c.fillRect(sx+8,sy+2,w-16,2);
+    txt(c,s,sx+w/2,sy+h/2,12.5,'#ffe6b0','center','900','Verdana,sans-serif');});}
 function _titleMenu(c,G){
+  // V19 measured shelf: opaque stage band 588-692 with a gold lip, so
+  // scenery/heroes end above it and nothing bleeds behind the menu.
+  const shelf=c.createLinearGradient(0,588,0,692);
+  shelf.addColorStop(0,'#2c2260');shelf.addColorStop(1,'#170f40');
+  c.fillStyle=shelf;c.fillRect(0,588,W,104);
+  c.fillStyle='#ffd97a';c.fillRect(0,588,W,2);
+  c.fillStyle='rgba(255,217,122,.4)';c.fillRect(0,591,W,1.2);
   const btn=(x,w,label,hot)=>{
     c.save();
     rr(c,x+3,601,w,56,12);c.fillStyle='rgba(8,6,28,.85)';c.fill();
@@ -356,60 +367,66 @@ function _titleMenu(c,G){
     txt(c,label,x+w/2,625,hot?21:16,'#ffe6b0','center','900',
       'Verdana,sans-serif');
     c.restore();};
+  // buttons 236-404 · 420-860 · 876-1044 (16px gaps, row centred);
+  // controls pill aligned to the same row edges, 236-1044.
   btn(236,168,G.muted?'SOUND OFF [M]':'SOUND ON [M]',false);
   btn(420,440,'▶  BEGIN THE CAMPAIGN  [ENTER]',true);
   btn(876,168,'CODEX  [C]',false);
-  rr(c,W/2-430,660,860,27,13);c.fillStyle='rgba(12,8,38,.74)';c.fill();
+  rr(c,236,660,808,27,13);c.fillStyle='rgba(12,8,38,.74)';c.fill();
   c.strokeStyle='rgba(255,217,122,.45)';c.lineWidth=1.2;c.stroke();
-  txt(c,'Click unit → blue tiles move → red tiles strike · 1-4 abilities · Space end turn · first click starts the music',
+  txt(c,'Click unit → blue move → red strike · 1–4 abilities · Space end turn · first click starts music',
     W/2,674,14,'#e8dfc8','center','700','Verdana,sans-serif');
-  specStrip(c);}
+  // footer band 692-720: one quiet line (depth numbers already live
+  // in the chips; the old spec strip duplicated them verbatim)
+  const foot=c.createLinearGradient(0,692,0,720);
+  foot.addColorStop(0,'#241c56');foot.addColorStop(1,'#120c36');
+  c.fillStyle=foot;c.fillRect(0,692,W,28);
+  c.fillStyle='#ffd97a';c.fillRect(0,692,W,2);
+  eclipseEmblem(c,26,706,10);eclipseEmblem(c,W-26,706,10);
+  txt(c,'A TURN-BASED TACTICS CAMPAIGN · KEYBOARD + MOUSE · SEEDED RUNS',
+    W/2,706,13,'#f0d9a0','center','800','Verdana,sans-serif');}
 function _hero(c,id,x,y,s,t,opts={}){
   const cls=CLASSES.find(z=>z.id===id);
   drawUnit(c,{uid:opts.uid||3,side:opts.side||'player',hue:opts.hue??cls.hue,
     sil:cls.sil,boss:!!opts.boss},x,y,s,t,{shade:!!opts.shade});}
+// V19 TITLE A — measured zone map (Akmal: bagus tapi belum rapih).
+// Margin 48 · title column 48-592 · gutter 32 · scene 624-1232.
+// Left: eyebrow 36-84 · SHADEFALL 92-164 · COMMAND 172-204 ·
+// twist panel 216-272 · chips 3x2 288-360 · heroes 376-576.
+// Right: eclipse 72-304 (centre 928,188 r116) · shade label pill
+// 320-352 · island 372-578 (centre 928,448 w608, shallow depth).
+// Shelf 588-692 · menu 596-652 · controls 660-687 · footer 692-720.
+// Every element ends inside its zone; gaps are 8/12/16px throughout.
 function _titleBaseA(c,G){
   _titleSky(c,'#23205e','#4a2f86','#c85a72','#2c1e52');
-  _eclipse(c,896,292,148,'#3a2a72');
-  // distant floating islets + ranges
-  for(const[col,base,amp]of[['#3d3a86',430,64],['#2a2660',512,84]]){
-    c.beginPath();c.moveTo(0,H);
+  _eclipse(c,928,188,116,'#3a2a72');
+  // distant ranges behind the hero/island stage only (base below the
+  // chips, peaks clear of every text zone)
+  for(const[col,base,amp]of[['#3d3a86',452,52],['#2a2660',524,66]]){
+    c.beginPath();c.moveTo(0,588);
     for(let x=0;x<=W;x+=40)
-      c.lineTo(x,base-Math.abs(Math.sin(x*.008+base))*amp-Math.sin(x*.02)*14);
-    c.lineTo(W,H);c.closePath();c.fillStyle=col;c.fill();
-    c.strokeStyle='rgba(255,220,170,.4)';c.lineWidth=2;c.stroke();}
-  _island(c,118,392,170,false);
-  _island(c,1168,452,210,false);
-  _cloudSea(c,618,.42);
-  // main island arena, right of centre, shade band across it
-  _island(c,820,468,640,true);
-  pineTree(c,560,440,1.15);pineTree(c,602,450,.85);
-  pineTree(c,1086,436,1.0);
-  // foreground flower bank bottom corners, depth in front of menu
-  for(let i=0;i<46;i++){const fx=(i*61)%330,fy=648+((i*37)%44);
-    c.fillStyle=['#ffd97a','#ff9ab8','#d8b4fe','#ffffff'][i%4];
-    c.beginPath();c.arc(fx,fy,3,0,7);c.fill();
-    c.strokeStyle='rgba(46,140,80,.8)';c.lineWidth=1.6;
-    c.beginPath();c.moveTo(fx,fy+3);c.lineTo(fx-2,fy+11);c.stroke();}
-  for(let i=0;i<30;i++){const fx=980+(i*67)%300,fy=656+((i*41)%40);
-    c.fillStyle=['#ffd97a','#ff9ab8','#d8b4fe'][i%3];
-    c.beginPath();c.arc(fx,fy,3,0,7);c.fill();}
-  // title block top-left, stacked display type
-  eclipseEmblem(c,84,66,24);
-  txt(c,'THE ECLIPSE MOVES',122,58,15,'#ffe6b0','left','900','Verdana,sans-serif');
-  txt(c,'STRIKE FROM ITS SHADOW',122,80,15,'#d8b4fe','left','900','Verdana,sans-serif');
-  displayText(c,'SHADEFALL',52,146,92,'left');
-  c.fillStyle='#ffd97a';c.fillRect(56,196,150,3);
-  c.save();c.translate(222,197.5);c.rotate(Math.PI/4);
+      c.lineTo(x,base-Math.abs(Math.sin(x*.008+base))*amp-Math.sin(x*.02)*12);
+    c.lineTo(W,588);c.closePath();c.fillStyle=col;c.fill();
+    c.strokeStyle='rgba(255,220,170,.35)';c.lineWidth=2;c.stroke();}
+  // main island arena inside the scene zone, shade band across it
+  _island(c,928,436,608,true,.6);
+  pineTree(c,656,440,.8);pineTree(c,1200,440,.8);
+  // title column, one left edge (48), one right edge (592)
+  eclipseEmblem(c,72,60,22);
+  txt(c,'THE ECLIPSE MOVES',108,52,15,'#ffe6b0','left','900','Verdana,sans-serif');
+  txt(c,'STRIKE FROM ITS SHADOW',108,74,15,'#d8b4fe','left','900','Verdana,sans-serif');
+  displayText(c,'SHADEFALL',48,128,80,'left');
+  c.fillStyle='#ffd97a';c.fillRect(48,188,128,3);
+  c.save();c.translate(192,189.5);c.rotate(Math.PI/4);
   c.fillRect(-6,-6,12,12);c.restore();
-  displayText(c,'C O M M A N D',240,198,36,'left',
+  displayText(c,'C O M M A N D',212,188,32,'left',
     ['#ffffff','#f3e9d2','#c9b48a']);
-  panel(c,52,226,520,46,'rgba(38,24,84,.94)','#d8b4fe');
-  txt(c,'Every round the shadow slides.',312,242,16,'#f3e9ff','center','800',
+  panel(c,48,216,544,56,'rgba(38,24,84,.94)','#d8b4fe');
+  txt(c,'Every round the shadow slides.',320,236,16,'#f3e9ff','center','800',
     'Verdana,sans-serif');
-  txt(c,'Stand in shade: DMG ×2 · CRIT 50%',312,262,16,'#ffd97a','center',
+  txt(c,'Stand in shade: DMG ×2 · CRIT 50%',320,256,16,'#ffd97a','center',
     '900','Verdana,sans-serif');
-  _titleChips(c,52,286,'left');}
+  _titleChips(c,48,288,'left',3);}
 function _titleBaseB(c,G){
   _titleSky(c,'#2b2a72','#5e3a9e','#e87a52','#3a2a5e');
   _eclipse(c,640,318,168,'#3a2a72');
@@ -502,26 +519,32 @@ export function drawTitle(c,G,t){
     _titleCache[key]=off;}
   c.drawImage(_titleCache[key],0,0,W,H);
   if(tv==='a'){
-    _corona(c,896,292,148,t,.34);
-    // squad on the island, rogue in the band striking at the boss
-    _hero(c,'ranger',612,480,.92,t,{uid:11});
-    _hero(c,'cleric',700,496,.92,t,{uid:12});
-    _hero(c,'rogue',884,520,1.5,t,{uid:2,shade:true});
-    txt(c,'◆ IN SHADE — STRIKE ×2 ◆',884,394,16,'#e9d5ff','center','900',
+    _corona(c,928,188,116,t,.34);
+    // shade label pill in its own zone (320-352), clear of eclipse
+    // above and island/units below — never written over a unit
+    rr(c,768,312,320,32,16);c.fillStyle='rgba(38,20,84,.92)';c.fill();
+    c.strokeStyle='#d8b4fe';c.lineWidth=1.8;c.stroke();
+    txt(c,'◆ IN SHADE — STRIKE ×2 ◆',928,328,15,'#e9d5ff','center','900',
       'Verdana,sans-serif');
-    _hero(c,'assassin',1052,516,1.34,t,{uid:19,side:'enemy',hue:300,
+    // island squad inside 624-1232, feet on the meadow, no overlap:
+    // ranger 670-778 · rogue 883-1037 · boss 1040-1183
+    _hero(c,'ranger',724,480,.78,t,{uid:11});
+    _hero(c,'rogue',960,516,1.12,t,{uid:2,shade:true});
+    _hero(c,'assassin',1112,504,1.04,t,{uid:19,side:'enemy',hue:300,
       boss:true,shade:true});
-    // frozen strike arc rogue -> boss: the twist mid-action
-    c.save();c.translate(968,450);c.rotate(-.5+Math.sin(t*2.2)*.05);
+    // frozen strike arc in the gap between rogue and boss
+    c.save();c.translate(1038,428);c.rotate(-.5+Math.sin(t*2.2)*.05);
     c.globalAlpha=.75+.25*Math.sin(t*3.4);
-    c.strokeStyle='#e9d5ff';c.lineCap='round';c.lineWidth=9;
-    c.beginPath();c.arc(0,0,74,-.85,.6);c.stroke();
-    c.strokeStyle='#ffffff';c.lineWidth=3.4;
-    c.beginPath();c.arc(0,0,74,-.85,.6);c.stroke();
+    c.strokeStyle='#e9d5ff';c.lineCap='round';c.lineWidth=8;
+    c.beginPath();c.arc(0,0,46,-.85,.6);c.stroke();
+    c.strokeStyle='#ffffff';c.lineWidth=3.2;
+    c.beginPath();c.arc(0,0,46,-.85,.6);c.stroke();
     c.restore();c.globalAlpha=1;
-    // knight huge in the left foreground, feet behind the menu
-    _hero(c,'knight',232,656,2.28,t,{uid:1});
-    _hero(c,'paladin',430,612,1.25,t,{uid:13});}
+    // foreground pair in the title column, one shared baseline (576),
+    // clear of chips above (360) and the menu shelf below (588):
+    // knight 86-282 · paladin 385-519
+    _hero(c,'knight',188,576,1.5,t,{uid:1});
+    _hero(c,'paladin',460,576,1.12,t,{uid:13});}
   else if(tv==='b'){
     _corona(c,640,318,168,t,.36);
     _hero(c,'ranger',452,548,1.05,t,{uid:11});
@@ -546,10 +569,10 @@ export function drawTitle(c,G,t){
     _hero(c,'rogue',692,566,1.3,t,{uid:2,shade:true});
     txt(c,'◆ IN SHADE — STRIKE ×2 ◆',692,452,15,'#e9d5ff','center','900',
       'Verdana,sans-serif');}
-  // shade sparkles drifting over the band
+  // shade sparkles drifting over the band, inside the island zone
   for(let i=0;i<18;i++){
-    const px=560+((i*67)%420)+Math.sin(t*2+i)*8;
-    const py=440+((i*53)%150);
+    const px=760+((i*67)%320)+Math.sin(t*2+i)*8;
+    const py=404+((i*53)%116);
     c.globalAlpha=.35+.6*Math.abs(Math.sin(t*3.2+i*1.8));
     c.fillStyle=i%3?'#f3e9ff':'#ffd97a';
     c.beginPath();c.arc(px,py,2.6,0,7);c.fill();}
@@ -3308,10 +3331,14 @@ export function drawEvent(c,G,t,shop=false){
 // 60-420 / 860-1220 x166-566 · hero centre ground 566 · button
 // 490-790x596-650 · spec 692-720. Zero overlap.
 export function drawEnd(c,G,t){
-  backdrop(c,t,!G.campaignWon);topbar(c,G,'RUN LEDGER');
+  backdrop(c,t,!G.campaignWon,true);topbar(c,G,'RUN LEDGER');
   const win=G.campaignWon;
   // dawn / eclipse disc behind the hero, rays turning slow
-  const ex=W/2,ey=330;
+  // V19 zones: topbar 0-46 · title 62-116 · score 124-150 · panels
+  // 60-420 / 860-1220 x166-566 · sun centre 640,318 r104 · island
+  // 405-875 x433-573 · heroes baseline 568 · floor 586-692 ·
+  // button 490-790x596-650 · spec 692-720. Zero overlap.
+  const ex=W/2,ey=318;
   const halo=c.createRadialGradient(ex,ey,24,ex,ey,300);
   halo.addColorStop(0,win?'rgba(255,240,190,.95)':'rgba(216,180,254,.8)');
   halo.addColorStop(.42,win?'rgba(255,180,90,.4)':'rgba(139,63,224,.34)');
@@ -3326,44 +3353,50 @@ export function drawEnd(c,G,t){
     c.moveTo(102,-10);c.lineTo(272,0);c.lineTo(102,10);
     c.closePath();c.fill();}
   c.restore();
-  const sunG=c.createRadialGradient(ex-36,ey-44,12,ex,ey,112);
+  const sunG=c.createRadialGradient(ex-34,ey-42,12,ex,ey,106);
   if(win){sunG.addColorStop(0,'#fffbe8');sunG.addColorStop(.55,'#ffe9a8');
     sunG.addColorStop(1,'#ffb35c');}
   else{sunG.addColorStop(0,'#e9d5ff');sunG.addColorStop(.55,'#a87ee0');
     sunG.addColorStop(1,'#5e28a8');}
-  c.beginPath();c.arc(ex,ey,110,0,7);c.fillStyle=sunG;c.fill();
-  if(!win){c.beginPath();c.arc(ex-46,ey-22,102,0,7);
+  c.beginPath();c.arc(ex,ey,104,0,7);c.fillStyle=sunG;c.fill();
+  if(!win){c.beginPath();c.arc(ex-44,ey-21,96,0,7);
     c.fillStyle='#241a52';c.fill();}
-  c.beginPath();c.arc(ex,ey,110,0,7);
+  c.beginPath();c.arc(ex,ey,104,0,7);
   c.strokeStyle='#fff3d0';c.lineWidth=4.4;c.stroke();
   // V18 end island, same floating world as the title: shade band
   // retreated on a win, still across the meadow on a loss. Cached:
   // the island painter is heavy and the end scene must hold 60fps.
-  const eKey='endIsle|'+(win?1:0);
+  const eKey='endIsle19b|'+(win?1:0);
   if(!_titleCache[eKey]){const[off,oc]=mkCanvas(W,H);
-    _cloudSea(oc,612,.4);_island(oc,640,512,470,!win);
-    pineTree(oc,452,484,.95);pineTree(oc,830,484,.95);
+    _island(oc,640,484,470,!win,.5);
+    pineTree(oc,462,462,.8);pineTree(oc,818,462,.8);
     _titleCache[eKey]=off;}
   c.drawImage(_titleCache[eKey],0,0,W,H);
-  eclipseEmblem(c,196,92,21);eclipseEmblem(c,W-196,92,21);
+  // floor band: opaque stage shelf under panels/heroes, so the
+  // backdrop cloud sea never bleeds behind the button
+  const floor=c.createLinearGradient(0,586,0,692);
+  floor.addColorStop(0,'#2c2260');floor.addColorStop(1,'#170f40');
+  c.fillStyle=floor;c.fillRect(0,586,W,106);
+  c.fillStyle='#ffd97a';c.fillRect(0,586,W,2);
+  c.fillStyle='rgba(255,217,122,.4)';c.fillRect(0,589,W,1.2);
   displayText(c,win?'THE SUN RETURNS — RUN WON':'THE SHADE CLAIMS YOU',
     W/2,92,42,'center',
     win?null:['#ffe2dc','#ff9a8a','#c23b4e']);
   const grade=G.score>9000?'S':G.score>6000?'A':G.score>3000?'B':'C';
   txt(c,`SEED ${G.seed} · SCORE ${G.score.toLocaleString()} · BATTLES ${G.battlesWon}/24 · SHADE KILLS ${G.totalShadeKills}`,
     W/2,136,18,'#fff3d0','center','900','Verdana,sans-serif');
-  // grade seal over the hero's shoulder
-  c.save();c.translate(758,208);c.rotate(-.16);
-  c.beginPath();c.arc(0,0,40,0,7);
-  const gg=c.createRadialGradient(-12,-14,6,0,0,40);
+  // grade seal badge in the centre column, clear of both panels
+  c.save();c.translate(768,200);c.rotate(-.16);
+  c.beginPath();c.arc(0,0,34,0,7);
+  const gg=c.createRadialGradient(-10,-12,5,0,0,34);
   gg.addColorStop(0,'#fff6da');gg.addColorStop(.55,'#ffd97a');
   gg.addColorStop(1,'#b87a1e');
   c.fillStyle=gg;c.fill();
-  c.strokeStyle='#8a6a24';c.lineWidth=3.4;c.stroke();
-  c.beginPath();c.arc(0,0,32,0,7);
+  c.strokeStyle='#8a6a24';c.lineWidth=3.2;c.stroke();
+  c.beginPath();c.arc(0,0,27,0,7);
   c.strokeStyle='rgba(138,106,36,.75)';c.lineWidth=1.8;c.stroke();
-  txt(c,grade,0,2,44,'#5a3c10','center','900','Georgia,serif');
-  txt(c,'GRADE',0,26,10,'#5a3c10','center','900','Verdana,sans-serif');
+  txt(c,grade,0,0,38,'#5a3c10','center','900','Georgia,serif');
+  txt(c,'GRADE',0,22,9,'#5a3c10','center','900','Verdana,sans-serif');
   c.restore();
   // left ledger: campaign acts with 8 progress pips each
   panel(c,60,166,360,400,'#2a3568');
@@ -3386,10 +3419,11 @@ export function drawEnd(c,G,t){
   txt(c,`SHADE KILLS ${G.totalShadeKills} · GOLD ${G.gold}`,240,548,15,
     '#cdbcf5','center','900','Verdana,sans-serif');
   const hero=CLASSES.find(x=>x.id===G.squad[0]);
-  _hero(c,'rogue',516,552,1.15,t,{uid:2,shade:!win});
-  _hero(c,'paladin',768,552,1.15,t,{uid:13});
+  // one shared baseline (568), clear of panels and the floor lip
+  _hero(c,'rogue',512,568,1.05,t,{uid:2,shade:!win});
+  _hero(c,'paladin',768,568,1.05,t,{uid:13});
   drawUnit(c,{uid:1,side:'player',hue:hero.hue,sil:hero.sil},
-    640,572,2.05,t,{shade:!win});
+    640,568,1.9,t,{shade:!win});
   // right ledger: final squad portraits + relic count
   panel(c,860,166,360,400,'#2a3568');
   displayText(c,'FINAL SQUAD',1040,196,21);

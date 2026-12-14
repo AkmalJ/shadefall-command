@@ -70,36 +70,38 @@ export function fitTxt(c,s,x,y,maxW,size,color,align='center'){
   while(c.measureText(s).width>maxW&&s2>9){s2--;c.font=`700 ${s2}px Georgia,serif`;}
   c.restore();txt(c,s,x,y,s2,color,align);return s2;}
 const _bgCache={};
-export function backdrop(c,t=0,dark=false){
-  const ck=dark?'d':'l';
+export function backdrop(c,t=0,dark=false,plain=false){
+  const ck=(dark?'d':'l')+(plain?'p':'');
   if(_bgCache[ck]){c.drawImage(_bgCache[ck],0,0,W,H);
     // rotating eclipse corona rays + drifting embers (alive, not sleepy)
-    c.save();c.translate(1160,214);c.rotate(t*.12);
+    if(!plain){c.save();c.translate(1160,214);c.rotate(t*.12);
     for(let i=0;i<12;i++){c.rotate(Math.PI/6);
       const rg=c.createLinearGradient(40,0,190,0);
       rg.addColorStop(0,'rgba(255,205,110,.34)');rg.addColorStop(1,'rgba(255,140,60,0)');
       c.fillStyle=rg;c.beginPath();c.moveTo(42,-7);c.lineTo(190,0);c.lineTo(42,7);c.closePath();c.fill();}
-    c.restore();
+    c.restore();}
     for(let i=0;i<54;i++){const x=(i*173+t*18*(1+i%3))%W,y=(i*97+Math.sin(t*1.6+i)*10)%500;
       c.globalAlpha=.45+.5*Math.abs(Math.sin(t*2.6+i));c.fillStyle=i%4?'#ffe9b8':'#ffb35c';
       c.beginPath();c.arc(x,y,i%5?1.8:2.8,0,7);c.fill();}c.globalAlpha=1;return;}
   const[off,oc]=mkCanvas(W,H);
-  _backdropDraw(oc,0,dark);_bgCache[ck]=off;
+  _backdropDraw(oc,0,dark,plain);_bgCache[ck]=off;
   c.drawImage(off,0,0,W,H);return;}
-function _backdropDraw(c,t=0,dark=false){
+function _backdropDraw(c,t=0,dark=false,plain=false){
   const g=c.createLinearGradient(0,0,0,H);
   if(dark){g.addColorStop(0,'#2b2a72');g.addColorStop(.45,'#4a3a8f');g.addColorStop(.75,'#a84a72');g.addColorStop(1,'#3a2a5e');}
   else{g.addColorStop(0,'#3a4ab0');g.addColorStop(.42,'#7a5ac8');g.addColorStop(.72,'#e87a52');g.addColorStop(1,'#5e3a72');}
   c.fillStyle=g;c.fillRect(0,0,W,H);
   // eclipsed sun, dramatic corona at the right scenery gap
+  // (plain = end screen: sky + ranges only, scene draws its own sun)
   const sx=1160,sy=214;
+  if(!plain){
   const halo=c.createRadialGradient(sx,sy,10,sx,sy,240);
   halo.addColorStop(0,'rgba(255,225,150,.98)');halo.addColorStop(.32,'rgba(255,160,70,.55)');
   halo.addColorStop(1,'rgba(255,120,50,0)');
   c.fillStyle=halo;c.fillRect(sx-250,sy-250,500,500);
   c.beginPath();c.arc(sx,sy,58,0,7);c.fillStyle='#ffd97a';c.fill();
   c.beginPath();c.arc(sx-24,sy-12,54,0,7);c.fillStyle=dark?'#3a2f7a':'#4a4aa8';c.fill();
-  c.beginPath();c.arc(sx,sy,58,0,7);c.strokeStyle='#fff3d0';c.lineWidth=4;c.stroke();
+  c.beginPath();c.arc(sx,sy,58,0,7);c.strokeStyle='#fff3d0';c.lineWidth=4;c.stroke();}
   // mountain layers, saturated violet/teal with lit ridges
   const layers=[['#4a4a9e',300,60],['#37377e',380,80],['#27245e',470,90]];
   layers.forEach(([col,base,amp],li)=>{
@@ -109,14 +111,14 @@ function _backdropDraw(c,t=0,dark=false){
     c.lineTo(W,H);c.closePath();c.fillStyle=col;c.fill();
     c.strokeStyle='rgba(255,220,170,.5)';c.lineWidth=2;c.stroke();});
   // castle silhouettes
-  c.fillStyle='#1d1a4a';
+  if(!plain){c.fillStyle='#1d1a4a';
   for(const[bx,bw,bh]of[[60,70,180],[150,46,130],[1196,44,130],[1248,32,96]]){
     c.fillRect(bx,470-bh,bw,bh);
     for(let i=0;i<bw;i+=14)c.fillRect(bx+i,458-bh,8,14);
     c.beginPath();c.moveTo(bx-4,458-bh);c.lineTo(bx+bw/2,410-bh);c.lineTo(bx+bw+4,458-bh);c.fill();
     c.fillStyle='rgba(255,190,90,.9)';
     for(let wy=470-bh+26;wy<450;wy+=34)c.fillRect(bx+bw/2-3,wy,6,9);
-    c.fillStyle='#1d1a4a';}
+    c.fillStyle='#1d1a4a';}}
   // drifting embers / stars
   for(let i=0;i<70;i++){const x=(i*173+t*12*(1+i%3))%W,y=(i*97+Math.sin(t+i)*8)%430;
     c.globalAlpha=.35+.4*Math.abs(Math.sin(t*2+i));
@@ -152,7 +154,7 @@ function _backdropDraw(c,t=0,dark=false){
     c.fillRect(x-27*s,y-24*s,11*s,4*s);
     c.beginPath();c.arc(x-21.5*s,y-15*s,2.2*s,0,7);
     c.fillStyle='#ffd97a';c.fill();};
-  islet(120,318,.92,'#5ec96e','#6a5a8a');
+  if(!plain){islet(120,318,.92,'#5ec96e','#6a5a8a');
   islet(1152,402,1.08,'#4ab8a8','#5a4a7e');
   islet(210,150,.55,'#7ad88a','#7a6a9a');
   islet(1052,132,.5,'#8a7ad8','#5a4a7e');
@@ -176,7 +178,7 @@ function _backdropDraw(c,t=0,dark=false){
     for(const[ox,r]of[[-52,26],[0,36],[54,27]]){
       c.beginPath();c.ellipse(cx+ox*s,cy,r*1.7*s,r*.6*s,0,0,7);c.fill();}
     c.fillStyle='rgba(110,84,150,.22)';
-    c.beginPath();c.ellipse(cx+6*s,cy+13*s,66*s,12*s,0,0,7);c.fill();}
+    c.beginPath();c.ellipse(cx+6*s,cy+13*s,66*s,12*s,0,0,7);c.fill();}}
   const vg=c.createRadialGradient(W/2,H/2,320,W/2,H/2,820);
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(20,8,50,.28)');
   c.fillStyle=vg;c.fillRect(0,0,W,H);
