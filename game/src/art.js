@@ -304,29 +304,43 @@ function _isoTileRaw(c,cx,cy,tw,th,terrain,shade,highlight,palette='vivid'){
   c.restore();
 }
 // Volumetric code-drawn unit, distinct silhouette per class. Sprites cached.
-const _spriteCache={};
+const _spriteCache={},_silCache={};
 export function drawUnit(c,u,x,y,s=1,t=0,opts={}){
   const key=[u.sil,u.hue,u.side,u.boss?1:0,opts.flash?1:0].join('|');
   if(!_spriteCache[key]){
     const[off,oc]=mkCanvas(220,240);
     _drawUnitRaw(oc,{...u,uid:3},110,224,1.6,0,{flash:opts.flash});
-    _spriteCache[key]=off;}
+    _spriteCache[key]=off;
+    // V30 solid silhouette twin: a dark opaque copy of the sprite,
+    // drawn offset under it, so the character separates from any
+    // background as a solid body (Akmal: karakter keliatan transparan)
+    const[so,sc]=mkCanvas(220,240);
+    sc.drawImage(off,0,0);
+    sc.globalCompositeOperation='source-in';
+    sc.fillStyle='#100c28';sc.fillRect(0,0,220,240);
+    _silCache[key]=so;}
   // small idle bob only: feet stay planted on the uniform anchor
   const bob=Math.sin(t*2.6+u.uid*1.7)*1.1;
   // cast shadow thrown down-left by the eclipse sun (upper right)
   c.save();c.beginPath();c.ellipse(x-13*s,y+8*s,34*s,9*s,-.16,0,7);
-  c.fillStyle='rgba(10,14,20,.42)';c.fill();
+  c.fillStyle='rgba(8,10,18,.58)';c.fill();
   c.beginPath();c.ellipse(x-7*s,y+6*s,26*s,7.5*s,-.12,0,7);
-  c.fillStyle='rgba(10,14,20,.4)';c.fill();c.restore();
-  // side ground glow so units pop off the bright board
+  c.fillStyle='rgba(8,10,18,.52)';c.fill();c.restore();
+  // side ground ring so units pop off the bright board (kept faint:
+  // a strong glow under the feet read as ghosting, V30)
   c.save();c.beginPath();c.ellipse(x,y+5,30*s,10*s,0,0,7);
-  c.fillStyle=u.side==='player'?'rgba(45,225,200,.4)':'rgba(255,70,110,.42)';c.fill();
+  c.fillStyle=u.side==='player'?'rgba(45,225,200,.24)':'rgba(255,70,110,.26)';c.fill();
   c.strokeStyle=u.side==='player'?'rgba(160,255,240,.9)':'rgba(255,180,200,.9)';
   c.lineWidth=1.8;c.stroke();c.restore();
   if(opts.shade){c.save();const g=c.createRadialGradient(x,y-34*s,4,x,y-34*s,58*s);
     g.addColorStop(0,'rgba(205,165,255,.68)');g.addColorStop(1,'rgba(190,150,255,0)');
     c.fillStyle=g;c.fillRect(x-60*s,y-96*s,120*s,110*s);c.restore();}
   const w=220*s/1.6,h=240*s/1.6;
+  // V30 opaque drop silhouette first, then the solid sprite at full
+  // alpha — no globalAlpha ever touches the character body
+  c.save();c.globalAlpha=.52;
+  c.drawImage(_silCache[key],x-w/2+3.2*s,y+bob-h+16*s/1.6+3.6*s,w,h);
+  c.restore();c.globalAlpha=1;
   c.drawImage(_spriteCache[key],x-w/2,y+bob-h+16*s/1.6,w,h);
 }
 function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
@@ -334,13 +348,17 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   const hurt=opts.flash?1:0;
   c.save();c.translate(x,y+bob);c.scale(s*(u.side==='enemy'?-1:1)*0.98,s*1.06);
   // contact shadow
-  c.beginPath();c.ellipse(0,4,26,8,0,0,7);c.fillStyle='rgba(0,0,0,.45)';c.fill();
+  c.beginPath();c.ellipse(0,4,28,8.5,0,0,7);c.fillStyle='rgba(0,0,0,.62)';c.fill();
   if(opts.shade){const g=c.createRadialGradient(0,-34,4,0,-34,58);
     g.addColorStop(0,'rgba(190,150,255,.55)');g.addColorStop(1,'rgba(190,150,255,0)');
     c.fillStyle=g;c.fillRect(-60,-96,120,110);}
-  // V29: unit cloth/armour one step brighter + richer, face untouched.
-  const hue=u.hue, dark=`hsl(${hue} 72% 34%)`, mid=`hsl(${hue} 86% 54%)`,
-    light=`hsl(${hue} 96% 74%)`, skin='#f2c79b';
+  // V30 opaque solid palette (Akmal: karakter di field + recruit
+  // keliatan transparan). Audit: base fills were already alpha 1,
+  // but light 96%/74% pastel + stacked white washes (lit plane .34,
+  // key .34, specular .30) read as milky glass over the background.
+  // Deepen every plane, keep saturation vivid (V29), cut the washes.
+  const hue=u.hue, dark=`hsl(${hue} 80% 27%)`, mid=`hsl(${hue} 88% 45%)`,
+    light=`hsl(${hue} 92% 59%)`, skin='#e9ac76';
   // V10: body shape differs by class family — robe casters flare to a
   // folded skirt, bulky frames are wide, slim frames narrow-waisted.
   // No two neighbours read as the same template recoloured.
@@ -362,14 +380,14 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
       c.lineTo(w*.26,-h);c.quadraticCurveTo(w*.42,-h*.92,w*.4,-h*.72);
       c.quadraticCurveTo(w*.34,-h*.42,w*.46,0);}
     c.closePath();
-    c.fillStyle=g;c.fill();c.strokeStyle='rgba(12,10,24,.85)';c.lineWidth=2.2;c.stroke();
+    c.fillStyle=g;c.fill();c.strokeStyle='#14102a';c.lineWidth=3;c.stroke();
     // ink hatching on the shadow side + lit plane on the sun side
     c.save();c.clip();
-    c.strokeStyle='rgba(10,8,26,.34)';c.lineWidth=1.5;
+    c.strokeStyle='rgba(10,8,26,.42)';c.lineWidth=1.5;
     for(let i=0;i<7;i++){c.beginPath();
       c.moveTo(-w/2+3,-6-i*7);c.lineTo(-w/2+15,-12-i*7);c.stroke();}
     const lp=c.createLinearGradient(w*.1,-h,w/2,0);
-    lp.addColorStop(0,'rgba(255,240,200,.34)');lp.addColorStop(1,'rgba(255,240,200,0)');
+    lp.addColorStop(0,'rgba(255,240,200,.13)');lp.addColorStop(1,'rgba(255,240,200,0)');
     c.fillStyle=lp;c.fillRect(w*.08,-h,w*.45,h);
     if(robe){c.strokeStyle='rgba(12,10,30,.45)';c.lineWidth=2;
       for(const fx of[-.4,-.2,0,.2,.4]){c.beginPath();
@@ -383,8 +401,8 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.beginPath();c.moveTo(-8,-64);c.quadraticCurveTo(-40,-42,-36,0);
   c.lineTo(-28,-6);c.lineTo(-22,1);c.lineTo(-15,-5);c.lineTo(-9,1);
   c.quadraticCurveTo(-16,-34,-4,-58);c.closePath();
-  c.fillStyle=capeG;c.fill();c.strokeStyle='rgba(10,8,20,.7)';c.lineWidth=1.6;c.stroke();
-  c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=2;
+  c.fillStyle=capeG;c.fill();c.strokeStyle='#14102a';c.lineWidth=2.2;c.stroke();
+  c.strokeStyle='rgba(255,255,255,.10)';c.lineWidth=2;
   for(const cx2 of[-14,-22,-29]){c.beginPath();
     c.moveTo(cx2,-54);c.quadraticCurveTo(cx2-8,-30,cx2-6,-4);c.stroke();}
   c.strokeStyle='rgba(255,217,122,.55)';c.lineWidth=1.8;
@@ -402,7 +420,7 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
     c.fillStyle='#2c2438';
     c.beginPath();c.moveTo(-14,-18);c.lineTo(-3,-18);c.lineTo(-5,0);c.lineTo(-16,0);c.closePath();c.fill();
     c.beginPath();c.moveTo(3,-18);c.lineTo(14,-18);c.lineTo(17,0);c.lineTo(6,0);c.closePath();c.fill();
-    c.fillStyle='rgba(255,240,200,.22)';c.fillRect(-13,-18,3,16);c.fillRect(12,-18,3,16);
+    c.fillStyle='rgba(255,240,200,.12)';c.fillRect(-13,-18,3,16);c.fillRect(12,-18,3,16);
     c.fillStyle='#171221';c.fillRect(-18,-4.5,15,5);c.fillRect(4,-4.5,16,5);
     c.fillStyle='#c9a24d';c.fillRect(-18,-4.5,15,1.8);c.fillRect(4,-4.5,16,1.8);}
   body(BW,BH,light);
@@ -416,7 +434,7 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
     c.quadraticCurveTo(0,py+6,26,py);c.stroke();}
   c.beginPath();c.moveTo(0,-56);c.lineTo(0,-6);c.stroke();
   for(let i=0;i<26;i++){const tx=-22+((i*37)%44),ty=-6-((i*23)%46);
-    c.fillStyle=i%2?'rgba(255,246,220,.16)':'rgba(8,8,24,.16)';
+    c.fillStyle=i%2?'rgba(255,246,220,.09)':'rgba(8,8,24,.18)';
     c.beginPath();c.ellipse(tx,ty,3.4,1.5,.5,0,7);c.fill();}
   c.strokeStyle='rgba(255,220,150,.85)';c.lineWidth=2.6;
   c.beginPath();c.moveTo(13,-55);c.quadraticCurveTo(24,-42,24,-8);c.stroke();
@@ -430,9 +448,9 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
       pg.addColorStop(0,light);pg.addColorStop(1,dark);
       c.beginPath();c.ellipse(px,-52+lame*5,14-lame*1.6,10-lame,px<0?-.4:.4,0,7);
       c.fillStyle=pg;c.fill();
-      c.strokeStyle=lame===0?'#ffd97a':'rgba(12,10,24,.75)';
-      c.lineWidth=lame===0?2.2:1.6;c.stroke();}
-    c.strokeStyle='rgba(255,255,255,.65)';c.lineWidth=1.6;
+      c.strokeStyle=lame===0?'#ffd97a':'#14102a';
+      c.lineWidth=lame===0?2.4:2;c.stroke();}
+    c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=1.6;
     c.beginPath();c.ellipse(px,-56,10,6,0,Math.PI*1.05,Math.PI*1.7);c.stroke();
     c.beginPath();c.arc(px+(px<0?-7:7),-58,2.4,0,7);
     c.fillStyle='#ffd97a';c.fill();}
@@ -486,12 +504,18 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
     c.beginPath();c.moveTo(tx-5.4,-6);c.lineTo(tx,-3.4);
     c.lineTo(tx+5.4,-6);c.stroke();
     c.beginPath();c.arc(tx,-14,1.9,0,7);c.fillStyle='#ffd97a';c.fill();}
-  // arms
-  c.strokeStyle=mid;c.lineWidth=11;c.lineCap='round';
+  // arms: solid ink under-stroke first so the limb has a hard edge
+  // against any background (V30), then the opaque cloth colour
+  c.lineCap='round';
+  c.strokeStyle='#14102a';c.lineWidth=15;
+  c.beginPath();c.moveTo(-18,-46);c.lineTo(-30,-26);c.stroke();
+  c.beginPath();c.moveTo(18,-46);c.lineTo(31,-30);c.stroke();
+  c.strokeStyle=mid;c.lineWidth=11;
   c.beginPath();c.moveTo(-18,-46);c.lineTo(-30,-26);c.stroke();
   c.beginPath();c.moveTo(18,-46);c.lineTo(31,-30);c.stroke();
   c.fillStyle=skin;c.beginPath();c.arc(-31,-24,6,0,7);c.fill();
-  c.beginPath();c.arc(32,-29,6,0,7);c.fill();
+  c.strokeStyle='#14102a';c.lineWidth=1.8;c.stroke();
+  c.beginPath();c.arc(32,-29,6,0,7);c.fill();c.stroke();
   // shield shape differs by family: tower / round / kite / tome.
   // V11: carried out at the side, clear of the torso and face.
   // V20 shield smaller + angled like carried weight, torso visible
@@ -507,13 +531,15 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   else{c.moveTo(-44,-50);c.lineTo(-18,-50);c.lineTo(-20,-24);
     c.quadraticCurveTo(-31,-12,-42,-24);}
   c.closePath();
-  c.fillStyle=shG;c.fill();c.strokeStyle='#c9a24d';c.lineWidth=2.4;c.stroke();
+  c.fillStyle=shG;c.fill();
+  c.strokeStyle='#14102a';c.lineWidth=4.6;c.stroke();
+  c.strokeStyle='#c9a24d';c.lineWidth=2.4;c.stroke();
   c.save();c.clip();
-  c.strokeStyle='rgba(12,10,30,.4)';c.lineWidth=1.6;
+  c.strokeStyle='rgba(12,10,30,.5)';c.lineWidth=1.6;
   for(const ly of[-44,-34,-24]){c.beginPath();
     c.moveTo(-47,ly);c.lineTo(-16,ly+3);c.stroke();}
-  c.fillStyle='rgba(255,246,220,.30)';c.fillRect(-44,-54,7,42);
-  c.fillStyle='rgba(8,8,24,.30)';c.fillRect(-24,-54,7,42);
+  c.fillStyle='rgba(255,246,220,.14)';c.fillRect(-44,-54,7,42);
+  c.fillStyle='rgba(8,8,24,.36)';c.fillRect(-24,-54,7,42);
   c.restore();
   c.beginPath();c.arc(-31,-36,6.4,0,7);c.fillStyle='#ffd97a';c.fill();
   c.strokeStyle='#8a6a24';c.lineWidth=1.6;c.stroke();
@@ -534,13 +560,14 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
     c.beginPath();c.ellipse(ex,-65,2,3.4,0,0,7);c.fill();c.fillStyle=skin;}
   c.beginPath();c.arc(0,-66,16.8,0,7);
   const hg=c.createRadialGradient(-5,-72,3,0,-66,17);
-  hg.addColorStop(0,'#f6cf9f');hg.addColorStop(1,skin);
+  hg.addColorStop(0,'#f0bd8a');hg.addColorStop(1,skin);
   c.fillStyle=hurt?'#ffffff':hg;c.fill();
-  c.strokeStyle='rgba(12,10,24,.7)';c.lineWidth=1.6;c.stroke();
-  // cheek light + jaw shadow (painted face planes)
-  c.fillStyle='rgba(255,225,190,.55)';
+  c.strokeStyle='#14102a';c.lineWidth=2.2;c.stroke();
+  // cheek light + jaw shadow (painted face planes, V30: light cut so
+  // the face reads solid skin, not washed-out glass)
+  c.fillStyle='rgba(255,225,190,.28)';
   c.beginPath();c.ellipse(-6,-62,5,7,-.4,0,7);c.fill();
-  c.fillStyle='rgba(140,85,50,.35)';
+  c.fillStyle='rgba(140,85,50,.45)';
   c.beginPath();c.ellipse(7,-58,6,5,.4,0,7);c.fill();
   // painted face: white+iris eyes, determined brows, nose, mouth,
   // hair tufts at the sides, scar for enemies
@@ -636,11 +663,11 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
     case 'crystal':c.restore();
       for(const[ox,h]of[[-10,22],[0,30],[10,20]]){
         c.beginPath();c.moveTo(ox-6,-76);c.lineTo(ox,-76-h);c.lineTo(ox+6,-76);c.closePath();
-        c.fillStyle='rgba(160,225,255,.92)';c.fill();
+        c.fillStyle='#a0e1ff';c.fill();
         c.strokeStyle='#5aa8d8';c.stroke();}
       c.save();c.translate(32,-29);
       c.beginPath();c.moveTo(0,4);c.lineTo(8,-30);c.lineTo(16,4);c.closePath();
-      c.fillStyle='rgba(160,225,255,.95)';c.fill();c.strokeStyle='#5aa8d8';c.stroke();break;
+      c.fillStyle='#a0e1ff';c.fill();c.strokeStyle='#2a6a9a';c.lineWidth=2;c.stroke();break;
     case 'mitre':c.restore();c.fillStyle='#f3e9d2';
       c.beginPath();c.moveTo(-13,-76);c.lineTo(0,-102);c.lineTo(13,-76);c.closePath();c.fill();
       c.strokeStyle='#c9a24d';c.lineWidth=2;c.stroke();
@@ -681,7 +708,7 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
       c.beginPath();c.moveTo(0,6);c.lineTo(8,-26);c.stroke();
       c.fillStyle=steelD;c.fillRect(-2,-38,22,13);break;
     case 'flask':c.beginPath();c.arc(6,-12,13,0,7);
-      c.fillStyle='rgba(120,255,170,.75)';c.fill();
+      c.fillStyle='rgba(80,235,150,.94)';c.fill();
       c.strokeStyle='#2e7a52';c.lineWidth=2;c.stroke();
       c.fillStyle='#8a6a24';c.fillRect(2,-30,8,8);
       c.fillStyle='rgba(255,255,255,.75)';
@@ -697,12 +724,12 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.save();
   c.beginPath();c.ellipse(0,-46,40,54,0,0,7);c.clip();
   const key=c.createRadialGradient(26,-84,6,6,-46,86);
-  key.addColorStop(0,'rgba(255,236,190,.34)');
+  key.addColorStop(0,'rgba(255,236,190,.15)');
   key.addColorStop(.55,'rgba(255,236,190,0)');
-  key.addColorStop(1,'rgba(24,16,64,.34)');
+  key.addColorStop(1,'rgba(24,16,64,.20)');
   c.fillStyle=key;c.fillRect(-44,-104,88,112);
   const ao=c.createLinearGradient(0,-26,0,4);
-  ao.addColorStop(0,'rgba(10,8,30,0)');ao.addColorStop(1,'rgba(10,8,30,.38)');
+  ao.addColorStop(0,'rgba(10,8,30,0)');ao.addColorStop(1,'rgba(10,8,30,.30)');
   c.fillStyle=ao;c.fillRect(-44,-26,88,32);
   // V28 brushwork: seeded painterly strokes over cloth/armour planes
   // (body zone only, face stays clean) — warm lit dabs upper-right,
@@ -712,7 +739,7 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.lineCap='round';
   for(let i=0;i<46;i++){const bx=-34+brnd()*68,by=-64+brnd()*62,
       lit=bx+(-by)*.35>6;
-    c.strokeStyle=lit?'rgba(255,240,205,.16)':'rgba(20,16,58,.18)';
+    c.strokeStyle=lit?'rgba(255,240,205,.09)':'rgba(20,16,58,.15)';
     c.lineWidth=2.2+brnd()*2.6;
     c.beginPath();c.moveTo(bx,by);
     c.quadraticCurveTo(bx+5+brnd()*7,by-2-brnd()*4,bx+11+brnd()*9,by-1);
@@ -720,14 +747,14 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   // specular sweep on the sun-side armour plane
   const spec=c.createLinearGradient(6,-62,34,-18);
   spec.addColorStop(0,'rgba(255,252,235,0)');
-  spec.addColorStop(.5,'rgba(255,252,235,.30)');
+  spec.addColorStop(.5,'rgba(255,252,235,.13)');
   spec.addColorStop(1,'rgba(255,252,235,0)');
   c.fillStyle=spec;
   c.beginPath();c.moveTo(8,-64);c.lineTo(30,-58);c.lineTo(24,-14);
   c.lineTo(4,-20);c.closePath();c.fill();
   // warm bounce under the chin / cheek plane, keeps faces modelled
   const bounce=c.createRadialGradient(10,-56,2,10,-56,20);
-  bounce.addColorStop(0,'rgba(255,205,160,.28)');
+  bounce.addColorStop(0,'rgba(255,205,160,.13)');
   bounce.addColorStop(1,'rgba(255,205,160,0)');
   c.fillStyle=bounce;c.fillRect(-12,-78,44,44);
   c.restore();
