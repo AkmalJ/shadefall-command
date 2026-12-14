@@ -1,6 +1,6 @@
 // SHADEFALL COMMAND — scenes. Fixed measured zones, zero overlap by design.
 import {W,H,SS,mkCanvas,rr,panel,txt,fitTxt,backdrop,grain,isoTile,drawUnit,hpBar,abilityIcon,TER_HUE} from './art.js';
-import {CLASSES,ABILITIES,SPEC,ACTS,RANKS,TERRAINS,RELICS,BOSSES,mulberry} from './data.js';
+import {CLASSES,ABILITIES,SPEC,ACTS,RANKS,TERRAINS,RELICS,BOSSES,ENEMIES,mulberry} from './data.js';
 import {GW,GH,inShade,moveRange,attackTiles,forecast,currentUnit,terrainAt,schoolSynergy,genTerrain} from './state.js';
 // V8 measured zones (1280x720): topbar 0-46 · banner 16-812x54-96 ·
 // turn 828-1264x54-96 · WORLD STAGE 0-1280x104-552 · forecast
@@ -3398,7 +3398,7 @@ function schoolMotif(c,school,px,py,pw,ph,i,hue){
     c.beginPath();c.arc(0,0,6.4,0,7);c.fill();c.restore();}
   c.restore();}
 export function drawCodex(c,G,t){
-  cachedScene(c,['codex',G.seed,G.gold,G.relics.length,G.muted?1:0].join('|'),
+  cachedScene(c,['codex',G.seed,G.gold,G.relics.length,G.muted?1:0,G.codexTab||0].join('|'),
     drawCodexRaw,G,t);}
 function drawCodexRaw(c,G,t){
   backdrop(c,t,true);topbar(c,G,'CODEX');
@@ -3409,9 +3409,10 @@ function drawCodexRaw(c,G,t){
     'phase II','squad-wide'];
   const tabGlyph=['shield','layers','star','skull','crown','gem'];
   const tabHue=[212,152,44,350,276,96];
+  const activeTab=G.codexTab||0;
   tabs.forEach(([n,v],i)=>{const x=70+i*192;
-    panel(c,x,112,178,52,i===0?'#3a2c52':'#161c30',
-      `hsl(${tabHue[i]} 88% ${i===0?74:62}%)`);
+    panel(c,x,112,178,52,i===activeTab?'#3a2c52':'#161c30',
+      `hsl(${tabHue[i]} 88% ${i===activeTab?74:62}%)`);
     // V31: distinct glyph + hue per tab (was one eclipse on all six)
     c.beginPath();c.arc(x+27,138,17,0,7);
     c.fillStyle=`hsl(${tabHue[i]} 64% 26%)`;c.fill();
@@ -3420,8 +3421,31 @@ function drawCodexRaw(c,G,t){
     txt(c,`${v}`,x+108,129,23,'#ffd97a','center','900');
     txt(c,`${n} · ${tabSub[i]}`,x+108,151,10,'#e6ecff','center','800',
       'Verdana,sans-serif');
-    if(i===0){rr(c,x+52,158,118,4,2);c.fillStyle='#ffd97a';c.fill();}});
-  CLASSES.forEach((cls,i)=>{
+    if(i===activeTab){rr(c,x+52,158,118,4,2);c.fillStyle='#ffd97a';c.fill();}});
+  // QA v33: tabs 1-5 show their live catalog (were decorative).
+  if(activeTab>0){
+    const rows=
+      activeTab===1?CLASSES.map(cls=>[`${cls.name} ×4`,
+        RANKS.map((r,k)=>`${r} HP ${Math.round(cls.hp*(1+k*.35))}`).join(' · '),cls.hue]):
+      activeTab===2?ABILITIES.filter((a,i)=>i%4===3).map(a=>{
+        const cls=CLASSES.find(x=>x.id===a.cls);
+        return[`${cls.name}: ${a.name}`,`${a.kind.toUpperCase()} · POWER ${a.power} · COST ${a.cost}`,cls.hue];}):
+      activeTab===3?ENEMIES.filter((e,i)=>i%4===3).map(e=>
+        [e.name,`HP ${e.hp} · ATK ${e.atk} · DEF ${e.def} · SPD ${e.spd}`,e.hue]):
+      activeTab===4?BOSSES.map(b=>
+        [b.name,`HP ${b.hp} · ATK ${b.atk} · DEF ${b.def} · PHASE II <50%`,b.hue]):
+      RELICS.filter((r,i)=>i%4===0).map(r=>
+        [r.name,`+${r.amt} ${r.stat.toUpperCase()} SQUAD-WIDE`,r.hue]);
+    rows.slice(0,24).forEach(([name,sub,hue],i)=>{
+      const x=56+(i%6)*198,y=174+Math.floor(i/6)*112,w=186,h=104;
+      panel(c,x,y,w,h,'#1a2038',`hsl(${hue} 72% 62%)`);
+      c.beginPath();c.arc(x+w/2,y+34,20,0,7);
+      c.fillStyle=`hsl(${hue} 64% 30%)`;c.fill();
+      c.strokeStyle=`hsl(${hue} 92% 70%)`;c.lineWidth=2;c.stroke();
+      codexGlyph(c,tabGlyph[activeTab],x+w/2,y+34,hue);
+      fitTxt(c,name.toUpperCase(),x+w/2,y+72,w-16,13,'#ffd97a');
+      fitTxt(c,sub,x+w/2,y+90,w-14,10.5,'#e6ecff');});
+  }else CLASSES.forEach((cls,i)=>{
     const x=56+(i%6)*198,y=174+Math.floor(i/6)*112,w=186,h=104;
     panel(c,x,y,w,h,'#1a2038',`hsl(${cls.hue} 72% 62%)`);
     // portrait scene window: class-hue sky, eclipse, hills, hero.

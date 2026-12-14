@@ -17,10 +17,15 @@ const G={seed:+(qs.get('seed')||7),scene:'title',gold:180,relics:[],squad:['knig
   muted:false,fxUnit:{},particles:[],floaters:[],shake:0,animating:false,log:[],
   comp:qs.get('comp')||'slab',bg:qs.get('bg')||'horizon',
   tv:qs.get('tv')||'a'};
+G.codexTab=0;G.help=false;G.moved=false;
+// QA v33: fresh campaign must show node 0 current, none done (the
+// campaignMap staging default marked 7 done / node 7 current).
+G.nodes=campaignMap(G.seed);
+G.nodes.forEach(n=>{n.done=n.i<G.battlesWon;n.current=n.i===G.battlesWon;});
 window.__game=G;window.__audio=AudioSys;
 function startBattle(idx){
   G.battleIdx=idx;G.battle=newBattle(G.seed,idx,G.squad,G.relics);
-  G.scene='battle';G.selected=currentUnit(G.battle);
+  G.scene='battle';G.moved=false;G.selected=currentUnit(G.battle);
   if(G.selected&&G.selected.side==='enemy')G.selected=G.battle.units.find(u=>u.side==='player');
   G.ability=ABILITIES.find(a=>a.cls===G.selected.cls);
   G.target=G.battle.units.filter(u=>u.side==='enemy')
@@ -79,7 +84,7 @@ function afterAction(){
     G.animating=true;
     setTimeout(()=>{const ev=aiAct(st,cur);playEvents(ev);endTurn(st);
       G.animating=false;afterAction();},620);}
-  else if(cur){G.selected=cur;
+  else if(cur){G.selected=cur;G.moved=false;
     G.ability=ABILITIES.find(a=>a.cls===cur.cls);
     G.target=st.units.filter(u=>u.alive&&u.side==='enemy')
       .sort((a,b)=>Math.abs(a.x-cur.x)+Math.abs(a.y-cur.y)-Math.abs(b.x-cur.x)-Math.abs(b.y-cur.y))[0];
@@ -115,6 +120,17 @@ cv.addEventListener('pointerdown',e=>{
   AudioSys.start();
   const r=cv.getBoundingClientRect();
   const mx=(e.clientX-r.left)*1280/r.width,my=(e.clientY-r.top)*720/r.height;
+  if(G.help){G.help=false;return;}
+  if(G.scene==='codex'){
+    // QA v33: tabs were decorative. Tab click switches catalog;
+    // click anywhere else returns to the previous scene.
+    if(my>112&&my<164){const i=Math.floor((mx-70)/192);
+      if(i>=0&&i<6&&mx<70+i*192+178){G.codexTab=i;AudioSys.sfx('select');return;}}
+    G.scene=(G.prevScene&&G.prevScene!=='codex')?G.prevScene:(G.battle?'battle':'title');
+    AudioSys.sfx('select');return;}
+  if(G.scene==='event'||G.scene==='shop'){
+    // QA v33: event/shop had no exit (softlock if reached).
+    G.scene='map';AudioSys.sfx('map');return;}
   if(G.scene==='title'){
     // real title menu zones (render.js drawTitle): codex / sound /
     // begin; a click anywhere else also begins. First click already
@@ -124,8 +140,16 @@ cv.addEventListener('pointerdown',e=>{
     if(mx>236&&mx<404&&my>596&&my<652){
       G.muted=AudioSys.toggleMute();return;}
     G.scene='map';AudioSys.sfx('map');return;}
-  if(G.scene==='map'){if(mx>1004&&mx<1240&&my>600&&my<656)startBattle(G.battlesWon);return;}
-  if(G.scene==='draft'){G.draft.forEach((cls,i)=>{
+  if(G.scene==='map'){
+    if(mx>1004&&mx<1240&&my>600&&my<656){startBattle(G.battlesWon);return;}
+    // QA v33: clicking the current campaign node also enters.
+    const cur=G.nodes.find(n=>n.current);
+    if(cur&&Math.hypot(mx-cur.x,my-cur.y)<34)startBattle(G.battlesWon);
+    return;}
+  if(G.scene==='draft'){
+    // QA v33: SKIP pill was keyboard-only; make it clickable.
+    if(mx>470&&mx<810&&my>652&&my<688){skipDraft();return;}
+    G.draft.forEach((cls,i)=>{
     if(mx>56+i*409&&mx<406+i*409&&my>124&&my<644)recruit(i);});return;}
   if(G.scene!=='battle'||G.animating)return;
   if(mx>1012&&mx<1232&&my>654&&my<680){endTurn(G.battle);AudioSys.sfx('endturn');afterAction();return;}
@@ -141,8 +165,18 @@ cv.addEventListener('pointerdown',e=>{
     G.ability=ABILITIES.find(a=>a.cls===u.cls);updatePlan();return;}
   const sel=G.selected;
   if(sel&&sel.side==='player'&&moveRange(G.battle,sel).has(gx+','+gy)&&!u){
+    // QA v33: one move per turn — repeated clicks re-based the
+    // range each time, allowing unlimited movement.
+    if(G.moved){floater(540,470,'ALREADY MOVED — ATTACK OR END TURN','#ff9a8a',19);
+      AudioSys.sfx('select');return;}
+    G.moved=true;
     sel.x=gx;sel.y=gy;AudioSys.sfx('move');
     burst(...iso(gx,gy),'#8fd0ff',14,2);updatePlan();}});
+function skipDraft(){
+  G.gold+=60;AudioSys.sfx('coin');
+  G.nodes=campaignMap(G.seed);
+  G.nodes.forEach(n=>{n.done=n.i<G.battlesWon;n.current=n.i===G.battlesWon;});
+  G.scene='map';}
 function recruit(i){
   if(G.squad.length<6){G.squad.push(G.draft[i].id);G.ranks.push(0);}
   else G.gold+=60;
@@ -151,11 +185,16 @@ function recruit(i){
   G.scene='map';}
 window.addEventListener('keydown',e=>{
   AudioSys.start();const k=e.key.toLowerCase();
+  // QA v33: pause/help overlay (H, P or Escape), blocks game input.
+  if(k==='h'||k==='p'||k==='escape'){G.help=!G.help;AudioSys.sfx('select');return;}
+  if(G.help)return;
   if(k==='m'){G.muted=AudioSys.toggleMute();return;}
+  if((G.scene==='event'||G.scene==='shop')&&(k==='enter'||k===' ')){
+    G.scene='map';AudioSys.sfx('map');return;}
   if(G.scene==='title'&&(k==='enter'||k===' ')){G.scene='map';AudioSys.sfx('map');return;}
   if(G.scene==='map'&&k==='enter'){startBattle(G.battlesWon);return;}
   if(G.scene==='draft'){if(['1','2','3'].includes(k))recruit(+k-1);
-    if(k==='x'){G.gold+=60;G.scene='map';}return;}
+    if(k==='x')skipDraft();return;}
   if(G.scene==='end'&&k==='r'){location.search='?seed='+(G.seed+1);return;}
   if(k==='c'){
     if(G.scene==='codex')G.scene=(G.prevScene&&G.prevScene!=='codex')
@@ -218,6 +257,23 @@ function loop(now){
   ({title:drawTitle,battle:drawBattle,map:drawMap,codex:drawCodex,draft:drawDraft,
     event:(c,G,t)=>drawEvent(c,G,t,false),shop:(c,G,t)=>drawEvent(c,G,t,true),
     end:drawEnd}[G.scene]||drawTitle)(c,G,t);
+  if(G.help){ // QA v33 pause/help overlay
+    c.fillStyle='rgba(8,6,24,.78)';c.fillRect(0,0,1280,720);
+    c.fillStyle='#161c30';c.strokeStyle='#c9a24d';c.lineWidth=2;
+    c.beginPath();c.roundRect(340,150,600,420,18);c.fill();c.stroke();
+    c.textAlign='center';c.fillStyle='#ffd97a';
+    c.font='900 34px Verdana,sans-serif';c.fillText('PAUSED — HOW TO PLAY',640,205);
+    c.fillStyle='#e6ecff';c.font='700 19px Verdana,sans-serif';
+    ['Click a highlighted tile to move (once per turn).',
+     'Click an enemy to target it — forecast shows exact damage.',
+     'Strike from the violet shade band: damage ×2, crit 50%.',
+     'The shade slides every round. Watch intent + turn order.',
+     'Keys: 1–4 ability · Enter attack · Space end turn',
+     'C codex · M mute · H/P/Esc this help · R restart (end)',
+     'Draft: click a card or press 1–3 · X skip for +60 gold',
+     '',
+     'Press H, P, Esc or click to resume.'].forEach((s,i)=>
+      c.fillText(s,640,252+i*34));}
   // particles + floaters
   G.particles=G.particles.filter(p=>p.life>0);
   for(const p of G.particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.life-=.022;
