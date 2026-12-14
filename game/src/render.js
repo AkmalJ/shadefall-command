@@ -3233,7 +3233,7 @@ function drawCodexRaw(c,G,t){
 // 59px gaps) · skip pill 656-684 · spec 692-720. Zero overlap.
 export function drawDraft(c,G,t){
   cachedScene(c,['draft',G.seed,G.battleIdx,G.gold,G.squad.join(','),
-    G.draft.map(d=>d.id).join(',')].join('|'),drawDraftRaw,G,t);}
+    G.draft.map(d=>d.id).join(','),G.draftHover].join('|'),drawDraftRaw,G,t);}
 function drawDraftRaw(c,G,t){
   backdrop(c,t);topbar(c,G,'RECRUIT');
   twistBanner(c,240,54,800,'CHOOSE 1 OF 3 — THE SHADE NEEDS NEW BLOOD',19);
@@ -3304,7 +3304,14 @@ function drawDraftRaw(c,G,t){
   c.restore();
   const roles=[['★ RECOMMENDED','#8fe388'],['FOR BURST','#ffb35c'],['FOR CONTROL','#8fd0ff']];
   G.draft.forEach((cls,i)=>{
-    const x=56+i*409,y=148,w=350,h=500;
+    const hov=G.draftHover===i;
+    const x=56+i*409,y=148-(hov?12:0),w=350,h=500;
+    if(hov){ // hover/pick halo: the chosen card lifts off the camp
+      c.save();c.shadowColor='rgba(255,217,122,.95)';c.shadowBlur=34;
+      rr(c,x-4,y-4,w+8,h+8,20);c.strokeStyle='#ffd97a';c.lineWidth=4;c.stroke();
+      c.restore();
+      c.beginPath();c.ellipse(x+w/2,652,150,13,0,0,7);
+      c.fillStyle='rgba(6,20,12,.55)';c.fill();}
     // dimensional card slab: extruded underside, textured face,
     // school emblem watermark, gold corner brackets
     c.save();c.shadowColor='rgba(8,4,32,.7)';c.shadowBlur=16;c.shadowOffsetY=9;
@@ -3470,7 +3477,23 @@ function drawDraftRaw(c,G,t){
     c.beginPath();c.ellipse(x+w/2,py+ph-12,96,16,0,0,7);
     c.strokeStyle='rgba(216,180,254,.9)';c.lineWidth=2.6;c.stroke();
     drawUnit(c,{uid:i+3,side:'player',hue:cls.hue,sil:cls.sil},
-      x+w/2,py+ph-14,1.52,t,{shade:i===1});
+      x+w/2,py+ph-12,1.7,t,{shade:i===1});
+    // V23 power medallion: one honest number from the real stats
+    // and ability powers, shade-doubled best hit beside it.
+    const ab0=ABILITIES.filter(a=>a.cls===cls.id);
+    const power=Math.round(cls.hp+cls.atk*4+cls.def*5+cls.spd*2+
+      cls.move*3+cls.range*4+ab0.reduce((s,a)=>s+a.power,0));
+    const bestShade=Math.max(...ab0.filter(a=>['dmg','aoe','dot']
+      .includes(a.kind)).map(a=>a.power*2));
+    rr(c,px+10,py+10,118,46,11);c.fillStyle='rgba(16,14,44,.92)';c.fill();
+    c.strokeStyle='#ffd97a';c.lineWidth=2;c.stroke();
+    txt(c,'POWER',px+69,py+23,11,'#ffe6b0','center','900','Verdana,sans-serif');
+    txt(c,`${power}`,px+69,py+43,24,'#ffffff','center','900','Verdana,sans-serif');
+    rr(c,px+pw-128,py+ph-52,118,42,11);
+    c.fillStyle='rgba(58,22,96,.92)';c.fill();
+    c.strokeStyle='#d8b4fe';c.lineWidth=2;c.stroke();
+    txt(c,'SHADE HIT',px+pw-69,py+ph-39,10,'#e6d4ff','center','900','Verdana,sans-serif');
+    txt(c,`×2 = ${bestShade}`,px+pw-69,py+ph-20,19,'#ffffff','center','900','Verdana,sans-serif');
     c.restore();
     rr(c,px-3,py-3,pw+6,ph+6,14);c.strokeStyle='rgba(10,8,30,.8)';
     c.lineWidth=3;c.stroke();
@@ -3502,7 +3525,14 @@ function drawDraftRaw(c,G,t){
       c.fillStyle='rgba(255,248,224,.4)';c.fillRect(cx+6,cy+1.8,88,2);
       txt(c,glyphs[j],cx+15,cy+11,12,`hsl(${cls.hue} 90% 72%)`,
         'center','900','Verdana,sans-serif');
-      txt(c,`${n} ${v}`,cx+56,cy+11,13,'#ffffff','center','900','Verdana,sans-serif');
+      txt(c,`${n} ${v}`,cx+50,cy+11,13,'#ffffff','center','900','Verdana,sans-serif');
+      // delta vs current squad average: recruit decision at a glance
+      const key=['hp','atk','def','spd','move','range'][j];
+      const avg=G.squad.reduce((s,id)=>s+(CLASSES.find(k=>k.id===id)?.[key]||0),0)
+        /Math.max(1,G.squad.length);
+      const d=Math.round(v-avg);
+      if(d!==0)txt(c,d>0?`+${d}`:`${d}`,cx+88,cy+11,11,
+        d>0?'#8fe388':'#ff9a8a','center','900','Verdana,sans-serif');
       rr(c,cx+8,cy+20,84,6,3);c.fillStyle='rgba(255,255,255,.16)';c.fill();
       const bw=84*Math.min(1,v/mx);
       rr(c,cx+8,cy+20,bw,6,3);
@@ -3522,9 +3552,11 @@ function drawDraftRaw(c,G,t){
     c.fillStyle=syg;c.fill();
     c.strokeStyle=mine?'#8fe388':'rgba(216,180,254,.75)';c.lineWidth=1.8;c.stroke();
     c.fillStyle='rgba(255,248,224,.4)';c.fillRect(x+26,y+331,w-52,2);
+    const before=G.squad.filter(id=>
+      CLASSES.find(k=>k.id===id)?.school===cls.school).length;
     fitTxt(c,mine
-      ?`◆ SYNERGY ${cls.school}×${mine.n}: +${mine.atk} ATK +${mine.def} DEF squad-wide`
-      :`◆ ${cls.school}: pair with another ${cls.school} for synergy`,
+      ?`◆ ${cls.school} ${before}→${mine.n}: SYNERGY +${mine.atk} ATK +${mine.def} DEF squad-wide`
+      :`◆ ${cls.school} ${before}→${before+1}: one more ${cls.school} unlocks synergy`,
       x+w/2,y+341,w-48,12,mine?'#b8f0a8':'#e6d4ff');
     fitTxt(c,`Win relic: ${relic.name} (+${relic.amt} ${relic.stat.toUpperCase()} all) · shade strike ×2`,
       x+w/2,y+355,w-48,11,'#ffe6b0');
@@ -3555,7 +3587,16 @@ function drawDraftRaw(c,G,t){
     // recruit button
     panel(c,x+55,y+h-44,240,36,i===0?'#2e6e34':'#8a3a1c',
       i===0?'#8fe388':'#ffb35c');
-    txt(c,`[${i+1}] RECRUIT`,x+w/2,y+h-26,17,'#ffe6b0','center','900','Verdana,sans-serif');});
+    txt(c,hov?`[${i+1}] CLICK TO RECRUIT`:`[${i+1}] RECRUIT`,
+      x+w/2,y+h-26,hov?16:17,'#ffe6b0','center','900','Verdana,sans-serif');});
+  // current squad strip: who this recruit joins, school by school
+  panel(c,56,656,444,30,'#1a224a');
+  fitTxt(c,'SQUAD: '+G.squad.map(id=>{
+    const k=CLASSES.find(q=>q.id===id);return k?`${k.name}·${k.school}`:id;
+  }).join('  '),278,671,428,12,'#cdbcf5');
+  panel(c,780,656,444,30,'#1a224a');
+  fitTxt(c,`NEXT: BATTLE ${G.battleIdx+2} · GOLD ${G.gold} · RELICS ${G.relics.length}/${SPEC.relics} · SHADE ×2`,
+    1002,671,428,12,'#ffe6b0');
   panel(c,520,656,240,30,'#2a3568');
   txt(c,'[X] SKIP FOR +60 GOLD',640,671,14,'#e2e8ff','center','900','Verdana,sans-serif');
   specStrip(c);grain(c);
