@@ -15,7 +15,7 @@ const G={seed:+(qs.get('seed')||7),scene:'title',gold:180,relics:[],squad:['knig
   ranks:[0,0,0,0,0],battleIdx:0,battlesWon:0,totalShadeKills:0,campaignWon:false,score:0,
   battle:null,selected:null,target:null,ability:null,plan:'',plan2:'',draft:[],draftHover:0,nodes:campaignMap(7),
   muted:false,fxUnit:{},particles:[],floaters:[],shake:0,animating:false,log:[],
-  comp:qs.get('comp')||'slab',bg:qs.get('bg')||'horizon',
+  comp:qs.get('comp')||'iso',bg:qs.get('bg')||'horizon',
   tv:qs.get('tv')||'a'};
 G.codexTab=0;G.help=false;G.moved=false;
 // QA v33: fresh campaign must show node 0 current, none done (the
@@ -226,9 +226,10 @@ function stage(shot){
   const P=st.units.filter(u=>u.side==='player'),E=st.units.filter(u=>u.side==='enemy');
   // screen-spread staging: every unit centre >=74px from its neighbour,
   // back row low enough that sprites/HP clear the banner zone (bottom 96)
-  const ppos=[[3,5],[1,3],[0,6],[0,4],[4,4]];
+  // V37 iso staging: screen-spread on the diamond, no sprite overlap
+  const ppos=[[2,6],[1,4],[0,5],[2,3],[4,4]];
   P.forEach((u,i)=>{u.x=ppos[i][0];u.y=ppos[i][1];u.hp=Math.round(u.maxHp*(.72+i*.05));});
-  const epos=[[5,4],[7,2],[8,1],[9,4],[7,5],[9,6],[9,2]];
+  const epos=[[6,3],[8,1],[9,3],[7,5],[9,6],[6,6],[9,1]];
   E.forEach((u,i)=>{u.x=epos[i][0];u.y=epos[i][1];u.hp=Math.round(u.maxHp*.8);});
   G.selected=P[4]; // rogue in shade at 4,4 (x+y=8)
   G.ability=ABILITIES.find(a=>a.cls==='rogue'&&a.tier===3);

@@ -6,7 +6,7 @@ import {GW,GH,inShade,moveRange,attackTiles,forecast,currentUnit,terrainAt,schoo
 // turn 828-1264x54-96 · WORLD STAGE 0-1280x104-552 · forecast
 // 16-316x560-684 · abilities 332-964x560-684 · plan 980-1264x560-684 ·
 // spec 692-720. Clean gaps between every zone, board inside its own.
-export let TW=104,TH=52,OX=168,OY=144,BOARD='slab';
+export let TW=116,TH=44,OX=582,OY=152,BOARD='iso';
 // V22 field-shape candidates (Akmal: bentuk field v21 belum sreg —
 // the sheared parallelogram tiles read slanted/torn):
 //  iso     — true isometric diamond, benchmark camera, shade band
@@ -20,13 +20,16 @@ export let TW=104,TH=52,OX=168,OY=144,BOARD='slab';
 export let SH=16,LIFT_M=1,ROW_STEP=0;
 const RECT=['arena','slab','valley','terrace'];
 function setComp(comp){
-  BOARD=comp||'slab';SH=16;LIFT_M=1;ROW_STEP=0;
+  BOARD=comp||'iso';SH=16;LIFT_M=1;ROW_STEP=0;
   if(BOARD==='arena'){TW=100;TH=48;OX=190;OY=168;}
   else if(BOARD==='slab'){TW=100;TH=48;OX=190;OY=168;SH=0;LIFT_M=1.5;}
   else if(BOARD==='valley'){TW=100;TH=48;OX=190;OY=168;SH=5;LIFT_M=1.9;}
   else if(BOARD==='terrace'){TW=100;TH=44;OX=190;OY=196;SH=0;
     LIFT_M=1.2;ROW_STEP=5;}
-  else if(BOARD==='iso'){TW=104;TH=46;OX=588;OY=152;}
+  // V37 true iso as the main stage (Akmal vs TRADEBLADE benchmark):
+  // tile 116x44, diamond 1044x396 centred x118..1162 y130..548 —
+  // field fills the stage, side scenery zones stay clear.
+  else if(BOARD==='iso'){TW=116;TH=44;OX=582;OY=152;LIFT_M=.55;}
   else if(BOARD==='persp'){TW=104;TH=52;OX=640;OY=140;}
   else if(BOARD==='wide'){TW=104;TH=32;OX=640;OY=190;}
   else if(BOARD==='b'){TW=124;TH=54;OX=640;OY=112;}
@@ -900,9 +903,9 @@ function turnOrder(c,G,t){
     c.strokeStyle='#ffd97a';c.lineWidth=1.2;c.stroke();
     txt(c,String(u.spd),x+12,y+12.5,9,'#ffe6b0','center','900',
       'Verdana,sans-serif');
-    // V16 name/class label under each turn-order portrait
-    fitTxt(c,(u.name||'').toUpperCase().split(' ').slice(-1)[0].slice(0,6),x,91,44,9.5,
-      cur?'#ffd97a':'#e6dcff');});
+    // V37 clean turn order: portrait + speed chip only (benchmark),
+    // tiny name labels removed — unreadable at 640px anyway
+    });
 }
 function leftRail(c,G){
   const st=G.battle;panel(c,12,108,192,426,'#161c30');
@@ -1168,7 +1171,7 @@ function _diamondTileRaw(c,gx,gy,terrain,shade,highlight){
   let seed=(gx*73856093)^(gy*19349663)^(terrain.length*83492791);
   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   const ter=TERRAINS.find(z=>z.id===terrain)||TERRAINS[0];
-  const[base,bsat,bl]=ter.col;
+  const[base,bsat0,bl]=ter.col;const bsat=Math.round(bsat0*.68); // V37 meadow, not rainbow
   const N=[cx,top-TH/2],E=[cx+TW/2,top],S=[cx,top+TH/2],Wv=[cx-TW/2,top];
   const depth=lift+10;
   // cast shadow down-left on the ground plane
@@ -1198,8 +1201,8 @@ function _diamondTileRaw(c,gx,gy,terrain,shade,highlight){
     c.moveTo(N[0],N[1]+inset);c.lineTo(E[0]-inset*2,E[1]);
     c.lineTo(S[0],S[1]-inset);c.lineTo(Wv[0]+inset*2,Wv[1]);c.closePath();};
   dia();c.fillStyle=g;c.fill();
-  c.save();dia();c.clip();
-  tilePattern(c,cx-TW/2,top-TH/2,TW,TH,ter,rnd);
+  c.save();dia();c.clip();c.globalAlpha=.5;
+  tilePattern(c,cx-TW/2,top-TH/2,TW,TH,ter,rnd);c.globalAlpha=1;
   if(shade){c.fillStyle='rgba(109,40,217,.38)';
     c.fillRect(cx-TW/2,top-TH/2,TW,TH);
     const sg=c.createLinearGradient(cx-TW/2,top,cx+TW/2,top+TH/2);
@@ -1216,13 +1219,13 @@ function _diamondTileRaw(c,gx,gy,terrain,shade,highlight){
   c.lineTo(E[0]-2,E[1]);c.stroke();
   if(highlight){c.strokeStyle='rgba(255,255,255,.98)';c.lineWidth=3;
     dia(2.5);c.stroke();}
-  if(terrain!=='plain'){
+  if(false){ // V37 clean iso: no code chips on tiles, legend below
     rr(c,cx+TW/2-30,top-9,25,15,4);c.fillStyle='rgba(14,16,38,.82)';c.fill();
     c.strokeStyle='rgba(255,246,220,.75)';c.lineWidth=1.1;c.stroke();
     txt(c,ter.code,cx+TW/2-17.5,top-1.5,10,'#fff3d0','center','900',
       'Verdana,sans-serif');}
   // props on the raised top, base behind the unit anchor
-  c.save();c.translate(cx,top+7);c.scale(.6,.6);
+  c.save();c.translate(cx-26,top+4);c.scale(.48,.48);
   c.beginPath();c.ellipse(-8,3,28,6.4,-.1,0,7);
   c.fillStyle='rgba(10,16,14,.38)';c.fill();
   if(terrain==='forest'||terrain==='grove'){
@@ -2255,7 +2258,7 @@ function _drawSceneryRaw(c,t){
   c.restore();}
 const _boardCache={};
 export function drawBattle(c,G,t){
-  setComp(G.comp||'slab');
+  setComp(G.comp||'iso');
   backdrop(c,t,true);
   const st=G.battle;
   topbar(c,G,`BATTLE ${G.battleIdx+1}/${SPEC.battles} · ${ACTS[Math.floor(G.battleIdx/8)].name}`);
@@ -2475,8 +2478,8 @@ export function drawBattle(c,G,t){
     const yA=OY+(sp-2)*TH/2,yB=OY+(sp+2)*TH/2;
     const bg=c.createLinearGradient(0,yA,0,yB);
     bg.addColorStop(0,'rgba(216,180,254,0)');
-    bg.addColorStop(.18,`rgba(168,85,247,${.30+.08*Math.sin(t*2.6)})`);
-    bg.addColorStop(.82,`rgba(168,85,247,${.30+.08*Math.sin(t*2.6)})`);
+    bg.addColorStop(.18,`rgba(147,51,234,${.42+.08*Math.sin(t*2.6)})`);
+    bg.addColorStop(.82,`rgba(147,51,234,${.42+.08*Math.sin(t*2.6)})`);
     bg.addColorStop(1,'rgba(236,72,153,0)');
     c.fillStyle=bg;c.fillRect(0,yA,W,yB-yA);
     c.globalAlpha=.5;c.strokeStyle='#e9d5ff';c.lineWidth=2.4;
@@ -2591,7 +2594,7 @@ export function drawBattle(c,G,t){
     // bottom line on every terrain). Elevation still raises the
     // whole slab+unit together, deliberately. HP/intent offsets are
     // fixed from the anchor: HP bar 80px above feet (92 boss).
-    const us=BOARD==='iso'?(u.boss?.82:.70):square?(u.boss?.85:.73):(u.boss?.98:.82)*(TW/92);
+    const us=BOARD==='iso'?(u.boss?.92:.80):square?(u.boss?.85:.73):(u.boss?.98:.82)*(TW/92);
     const ulift=liftOf(st.terrain[u.y][u.x]);
     const anchorY=cy+(BOARD==='iso'?3-ulift:square?4-ulift:6);
     if(isSel||isTgt){const pr=30+3*Math.sin(t*4);
@@ -2599,7 +2602,7 @@ export function drawBattle(c,G,t){
       c.strokeStyle=isSel?'#ffd97a':'#ff5c7a';c.lineWidth=3.4;c.stroke();}
     drawUnit(c,u,cx+(fx?fx.dx:0),anchorY+(fx?fx.dy:0),us,t,
       {shade:inShade(u.x,u.y,st.sunPhase),flash:fx&&fx.flash>0});
-    const hpY=anchorY-(BOARD==='iso'?(u.boss?88:76):square?(u.boss?92:80):(u.boss?100:88));
+    const hpY=anchorY-(BOARD==='iso'?(u.boss?96:84):square?(u.boss?92:80):(u.boss?100:88));
     hpBar(c,cx,hpY,54,u.hp,u.maxHp,u.side);
     if(u.side==='enemy'&&u.intent){
       // intent chip beside the HP bar: exact incoming damage, readable
@@ -2612,9 +2615,10 @@ export function drawBattle(c,G,t){
     // tile colour underneath in a still screenshot.
     if(isSel||isTgt){
       const label=isSel?'▼ YOU':'TARGET ▼',pw=isSel?62:82;
-      panel(c,cx-pw/2,hpY-30,pw,21,isSel?'#4a3208':'#5e1226',
+      const px2=cx+(isSel?-34:34);
+      panel(c,px2-pw/2,hpY-30,pw,21,isSel?'#4a3208':'#5e1226',
         isSel?'#ffd97a':'#ff9a8a');
-      txt(c,label,cx,hpY-19.5,12.5,isSel?'#ffe9ad':'#ffd3da','center',
+      txt(c,label,px2,hpY-19.5,12.5,isSel?'#ffe9ad':'#ffd3da','center',
         '900','Verdana,sans-serif');}}
   drawObjective();
   terrainLegend(c,G);
