@@ -352,8 +352,11 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
       for(let k=4;k>=-4;k--)c.lineTo(k*w*.14,1-((k+4)%2)*3.4);}
     else if(slim){c.moveTo(-w*.42,0);c.quadraticCurveTo(-w*.3,-h*.4,-w*.34,-h);
       c.lineTo(w*.34,-h);c.quadraticCurveTo(w*.3,-h*.4,w*.42,0);}
-    else{c.moveTo(-w/2,0);c.quadraticCurveTo(-w/2,-h*.75,-w*.28,-h);
-      c.lineTo(w*.28,-h);c.quadraticCurveTo(w/2,-h*.75,w/2,0);}
+    // V20 tapered waist + flared hem: a torso, not a tank hull
+    else{c.moveTo(-w*.46,0);c.quadraticCurveTo(-w*.34,-h*.42,-w*.4,-h*.72);
+      c.quadraticCurveTo(-w*.42,-h*.92,-w*.26,-h);
+      c.lineTo(w*.26,-h);c.quadraticCurveTo(w*.42,-h*.92,w*.4,-h*.72);
+      c.quadraticCurveTo(w*.34,-h*.42,w*.46,0);}
     c.closePath();
     c.fillStyle=g;c.fill();c.strokeStyle='rgba(12,10,24,.85)';c.lineWidth=2.2;c.stroke();
     // ink hatching on the shadow side + lit plane on the sun side
@@ -487,7 +490,8 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.beginPath();c.arc(32,-29,6,0,7);c.fill();
   // shield shape differs by family: tower / round / kite / tome.
   // V11: carried out at the side, clear of the torso and face.
-  c.save();c.translate(-9,3);c.scale(.9,.94);
+  // V20 shield smaller + angled like carried weight, torso visible
+  c.save();c.translate(-11,4);c.rotate(-.07);c.scale(.82,.88);
   const shG=c.createLinearGradient(-46,-52,-16,-12);
   shG.addColorStop(0,light);shG.addColorStop(.5,mid);shG.addColorStop(1,dark);
   c.beginPath();

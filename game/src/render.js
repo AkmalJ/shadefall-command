@@ -409,7 +409,9 @@ function _titleBaseA(c,G){
     c.lineTo(W,588);c.closePath();c.fillStyle=col;c.fill();
     c.strokeStyle='rgba(255,220,170,.35)';c.lineWidth=2;c.stroke();}
   // main island arena inside the scene zone, shade band across it
-  _island(c,928,436,608,true,.6);
+  // V20 deeper cliff (was pancake .6): underside runs behind the
+  // opaque menu shelf, so the visible strata mass grows, zones hold
+  _island(c,928,436,608,true,.88);
   pineTree(c,656,440,.8);pineTree(c,1200,440,.8);
   // title column, one left edge (48), one right edge (592)
   eclipseEmblem(c,72,60,22);
@@ -920,10 +922,10 @@ function bottomStrip(c,G,t){
   const st=G.battle,sel=G.selected,target=G.target;
   panel(c,16,582,300,102,'#2a3568');
   if(sel){
-    fitTxt(c,`FORECAST · ${sel.name.toUpperCase()}`,166,598,276,15,'#ffd97a');
+    fitTxt(c,`FORECAST · ${sel.name.toUpperCase()}`,166,598,276,16,'#ffd97a');
     const selTer=terrainAt(st,sel.x,sel.y);
     fitTxt(c,`HP ${sel.hp}/${sel.maxHp} · ATK ${sel.atk} DEF ${sel.def} SPD ${sel.spd} MOV ${sel.move} RNG ${sel.range} · ${selTer.code}`,
-      122,615,196,11,'#e2e8ff');
+      122,616,196,12,'#e2e8ff');
   }
   if(sel&&target&&G.ability){
     const f=forecast(st,sel,target,G.ability);
@@ -936,10 +938,10 @@ function bottomStrip(c,G,t){
     const comboN=selCls?st.units.filter(u=>u.alive&&u.side==='player'
       &&(CLASSES.find(z=>z.id===u.cls)||{}).school===selCls.school).length:0;
     fitTxt(c,`${G.ability.power} PWR +${sel.atk} ATK −${target.def} DEF −${f.cover} COVER +${f.high} HIGH${f.shade?' · ×2 SHADE':''}${comboN>=2?` · COMBO ${selCls.school}×${comboN}`:''} = ${f.dmg}`,
-      166,656,282,11.5,'#e2e8ff');
+      166,657,282,12.5,'#e2e8ff');
     fitTxt(c,`CRIT ${f.crit}% · COUNTER ${f.counter}${target.intent
       ?` · INTENT ${target.intent.ability} → ${target.intent.targetName} ▲${target.intent.dmg}`:''}`,
-      166,674,282,11,'#ffb8a8');
+      166,675,282,12,'#ffb8a8');
   }else txt(c,'Select a unit, then a foe',166,640,14,'#aab6d8','center','700','Verdana,sans-serif');
   panel(c,332,582,632,102,'#232c58');
   if(sel){
@@ -1275,9 +1277,12 @@ export function tilePattern(c,x,ty,cw,ch,ter,rnd){
 // V9: every cell is a raised slab. Elevation per terrain, a textured
 // front face with strata, props casting shadows. One light: eclipse
 // sun upper right, shadows fall down-left.
-export const TER_LIFT={plain:3,forest:7,grove:7,thorn:6,hill:15,spire:19,
-  fort:13,ruin:10,shrine:11,crystal:9,bridge:9,ember:5,lava:5,ash:5,
-  water:1,ice:2};
+// V20: lifts raised ~40% so elevation reads as volume, not tint.
+// Anchor, range ticks and shade wash all read TER_LIFT, so units
+// rise with their slab and the uniform anchor rule still holds.
+export const TER_LIFT={plain:5,forest:10,grove:10,thorn:9,hill:20,spire:24,
+  fort:18,ruin:14,shrine:16,crystal:13,bridge:13,ember:8,lava:8,ash:8,
+  water:2,ice:3};
 function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
   const x=cx-cw/2,y=cy-ch/2,lift=TER_LIFT[terrain]??3,ty=y-lift;
@@ -1287,24 +1292,45 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   // shared family palette — that sharing is what made tiles nyaru.
   const ter=TERRAINS.find(z=>z.id===terrain)||TERRAINS[0];
   const[base,bsat,bl]=ter.col;
+  // V20 three-face slab: top face sheared into a parallelogram
+  // (SH px), extruded down by lift into a lit front face and a
+  // darker east face — the board reads as raised iso blocks, not a
+  // flat checker. Parallelograms tile the grid with no gaps; the
+  // east wedge is the next cell's shadow grout.
+  const SH=12;
+  const topPath=(inset=0)=>{c.beginPath();
+    c.moveTo(x+SH+inset,ty+inset);c.lineTo(x+cw-inset,ty+inset);
+    c.lineTo(x+cw-SH-inset,ty+ch-inset);c.lineTo(x+inset,ty+ch-inset);
+    c.closePath();};
   // cast shadow of the slab onto the cell below-left
-  c.fillStyle='rgba(8,18,14,.34)';
-  c.fillRect(x-6,ty+ch-2,cw,ch*.42);
+  c.fillStyle='rgba(8,18,14,.38)';
+  c.beginPath();c.moveTo(x-7,ty+ch+2);c.lineTo(x+cw-SH-2,ty+ch+2);
+  c.lineTo(x+cw-SH-9,y+ch+7);c.lineTo(x-13,y+ch+7);c.closePath();c.fill();
+  // east face: darkest plane, one light from the eclipse upper-right
+  const eg2=c.createLinearGradient(x+cw-SH,ty,x+cw,ty+ch);
+  eg2.addColorStop(0,`hsl(${base} ${Math.round(bsat*.6)}% ${Math.max(10,bl-27)}%)`);
+  eg2.addColorStop(1,`hsl(${base} ${Math.round(bsat*.5)}% ${Math.max(6,bl-40)}%)`);
+  c.beginPath();c.moveTo(x+cw,ty);c.lineTo(x+cw-SH,ty+ch);
+  c.lineTo(x+cw-SH,y+ch);c.lineTo(x+cw,ty+lift);c.closePath();
+  c.fillStyle=eg2;c.fill();
+  c.strokeStyle='rgba(10,12,20,.55)';c.lineWidth=1.2;c.stroke();
   // front face: earth/stone strata, darker with depth
   const fg=c.createLinearGradient(x,ty+ch,x,y+ch);
   fg.addColorStop(0,`hsl(${base} ${Math.round(bsat*.7)}% ${Math.max(12,bl-20)}%)`);
   fg.addColorStop(.45,`hsl(${base} ${Math.round(bsat*.62)}% ${Math.max(9,bl-29)}%)`);
   fg.addColorStop(1,`hsl(${base} ${Math.round(bsat*.55)}% ${Math.max(7,bl-36)}%)`);
-  c.fillStyle=fg;c.fillRect(x,ty+ch,cw,lift);
+  c.beginPath();c.moveTo(x,ty+ch);c.lineTo(x+cw-SH,ty+ch);
+  c.lineTo(x+cw-SH,y+ch);c.lineTo(x,y+ch);c.closePath();
+  c.fillStyle=fg;c.fill();
   c.strokeStyle='rgba(255,240,210,.20)';c.lineWidth=1.2;
   for(let i=1;i<3;i++){const sy=ty+ch+lift*i/3;
     c.beginPath();c.moveTo(x+3,sy);
-    for(let px=x+3;px<x+cw-3;px+=16)c.lineTo(px,sy+Math.sin(px*.4+gx)*1.4);
+    for(let px=x+3;px<x+cw-SH-3;px+=16)c.lineTo(px,sy+Math.sin(px*.4+gx)*1.4);
     c.stroke();}
   for(let i=0;i<9;i++){c.fillStyle=i%2?'rgba(255,240,210,.14)':'rgba(0,0,0,.25)';
-    c.beginPath();c.ellipse(x+6+rnd()*(cw-12),ty+ch+2+rnd()*Math.max(2,lift-3),
+    c.beginPath();c.ellipse(x+6+rnd()*(cw-SH-12),ty+ch+2+rnd()*Math.max(2,lift-3),
       2.6+rnd()*3.4,1.2+rnd()*1.4,0,0,7);c.fill();}
-  c.fillStyle='rgba(255,246,220,.5)';c.fillRect(x,ty+ch,cw,1.6);
+  c.fillStyle='rgba(255,246,220,.5)';c.fillRect(x,ty+ch,cw-SH,1.6);
   // top face: identity colour, only a whisper of checker variation so
   // neighbouring same-terrain cells read as one place, not noise
   const sat=bsat,lv=bl+((gx+gy)%2?1.6:-1.6);
@@ -1312,12 +1338,12 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   g.addColorStop(0,`hsl(${base} ${sat}% ${Math.min(92,lv+7)}%)`);
   g.addColorStop(.55,`hsl(${base} ${sat}% ${lv}%)`);
   g.addColorStop(1,`hsl(${base} ${Math.max(6,sat-6)}% ${Math.max(8,lv-9)}%)`);
-  c.beginPath();
   if(BOARD==='persp'){const inset=(cellSize(Math.max(0,gy-1))[0]-cw)/2;
+    c.beginPath();
     c.moveTo(x-inset*.4,ty);c.lineTo(x+cw+inset*.4,ty);
-    c.lineTo(x+cw,ty+ch);c.lineTo(x,ty+ch);}
-  else c.rect(x,ty,cw,ch);
-  c.closePath();c.fillStyle=g;c.fill();
+    c.lineTo(x+cw,ty+ch);c.lineTo(x,ty+ch);c.closePath();}
+  else topPath();
+  c.fillStyle=g;c.fill();
   c.save();c.clip();
   tilePattern(c,x,ty,cw,ch,ter,rnd);
   // bevel light: lit top edge, shaded bottom/right inner edges
@@ -1333,16 +1359,20 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
     c.fillStyle=sg;c.fillRect(x,ty,cw,ch);}
   if(highlight){c.fillStyle=highlight;c.fillRect(x,ty,cw,ch);}
   c.restore();
-  c.strokeStyle=shade?'rgba(243,233,255,.98)':'rgba(16,22,18,.88)';
-  c.lineWidth=shade?3:2.1;c.strokeRect(x,ty,cw,ch);
+  c.strokeStyle=shade?'rgba(243,233,255,.95)':'rgba(16,22,18,.85)';
+  c.lineWidth=shade?2.6:2;topPath();c.stroke();
+  // lit north-west rim, shaded south-east rim: one light, every tile
+  c.strokeStyle='rgba(255,248,224,.55)';c.lineWidth=1.6;
+  c.beginPath();c.moveTo(x+SH,ty+1);c.lineTo(x+cw-1,ty+1);
+  c.moveTo(x+SH,ty+1);c.lineTo(x+1,ty+ch-1);c.stroke();
   if(highlight){c.strokeStyle='rgba(255,255,255,.98)';c.lineWidth=3;
-    c.strokeRect(x+2,ty+2,cw-4,ch-4);}
+    topPath(2.5);c.stroke();}
   // V11 code chip: terrain identity in the tile corner, explained by
   // the legend strip. Plain needs no chip (it is the meadow itself).
   if(terrain!=='plain'){
-    rr(c,x+3,ty+3,25,15,4);c.fillStyle='rgba(14,16,38,.82)';c.fill();
+    rr(c,x+cw-28,ty+3,25,15,4);c.fillStyle='rgba(14,16,38,.82)';c.fill();
     c.strokeStyle='rgba(255,246,220,.75)';c.lineWidth=1.1;c.stroke();
-    txt(c,ter.code,x+15.5,ty+10.5,10,'#fff3d0','center','900','Verdana,sans-serif');}
+    txt(c,ter.code,x+cw-15.5,ty+10.5,10,'#fff3d0','center','900','Verdana,sans-serif');}
   // terrain props with mass + cast shadow, standing on the raised top.
   // Prop base cy+9-lift: same ground plane as the unit anchor
   // (cy+4-lift), 5px behind the feet, on every terrain.
@@ -2152,11 +2182,14 @@ export function drawBattle(c,G,t){
       if(!inShade(gx,gy,sp))continue;
       const[cx,cy]=iso(gx,gy),[cw,ch]=cellSize(gy);
       const lf=TER_LIFT[st.terrain[gy][gx]]??3;
+      // V20 wash follows the sheared top face (SH=9, see tile)
+      const tx=cx-cw/2,tt=cy-ch/2-lf;
+      c.beginPath();c.moveTo(tx+14,tt+2);c.lineTo(tx+cw-2,tt+2);
+      c.lineTo(tx+cw-14,tt+ch-2);c.lineTo(tx+2,tt+ch-2);c.closePath();
       c.globalAlpha=.20+.08*Math.sin(t*2.6+gx*.7);
-      c.fillStyle='#a855f7';
-      c.fillRect(cx-cw/2+2,cy-ch/2-lf+2,cw-4,ch-4);
-      c.globalAlpha=.95;c.strokeStyle='#e9d5ff';c.lineWidth=2.4;
-      c.strokeRect(cx-cw/2+2,cy-ch/2-lf+2,cw-4,ch-4);}
+      c.fillStyle='#a855f7';c.fill();
+      c.globalAlpha=.9;c.strokeStyle='#e9d5ff';c.lineWidth=2.2;
+      c.stroke();}
     // V15: the band's two diagonal edges drawn as glowing guide lines
     // across the whole field, so the moving shadow reads as ONE
     // diagonal band in a still (v14: purple cells, band not obvious).
@@ -2178,7 +2211,8 @@ export function drawBattle(c,G,t){
       c.globalAlpha=.30+.10*Math.sin(t*2.6);
       c.strokeStyle='#a855f7';c.lineWidth=10;
       c.beginPath();c.moveTo(pa[0],pa[1]);c.lineTo(pb[0],pb[1]);c.stroke();
-      c.globalAlpha=.55;c.strokeStyle='#e9d5ff';c.lineWidth=2;
+      // V20: no hard core line — a shadow edge, not a laser
+      c.globalAlpha=.26;c.strokeStyle='#e9d5ff';c.lineWidth=3.4;
       c.beginPath();c.moveTo(pa[0],pa[1]);c.lineTo(pb[0],pb[1]);c.stroke();}}
   // sparkles on shade cells only
   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){
@@ -2241,7 +2275,7 @@ export function drawBattle(c,G,t){
     // bottom line on every terrain). Elevation still raises the
     // whole slab+unit together, deliberately. HP/intent offsets are
     // fixed from the anchor: HP bar 80px above feet (92 boss).
-    const us=square?(u.boss?.86:.73):(u.boss?.98:.82)*(TW/92);
+    const us=square?(u.boss?.88:.76):(u.boss?.98:.82)*(TW/92);
     const ulift=square?(TER_LIFT[st.terrain[u.y][u.x]]??3):0;
     const anchorY=cy+(square?4-ulift:6);
     if(isSel||isTgt){const pr=30+3*Math.sin(t*4);
@@ -2453,6 +2487,13 @@ export function drawMap(c,G,t){
   // birds, embers and the current-node pulse move every frame —
   // the map is alive in video, not a frozen painting.
   c.save();c.beginPath();c.rect(0,104,W,448);c.clip();
+  // V20 depth grade: warm light from the top, cool foreground falloff
+  // at the world lip so the landmass sits in space, not on a poster
+  const grade=c.createLinearGradient(0,104,0,552);
+  grade.addColorStop(0,'rgba(255,232,180,.14)');
+  grade.addColorStop(.45,'rgba(255,232,180,0)');
+  grade.addColorStop(1,'rgba(16,10,44,.34)');
+  c.fillStyle=grade;c.fillRect(0,104,W,448);
   for(let i=0;i<7;i++){const cx=((i*263+t*16)%1420)-70,cy=152+(i%3)*36;
     c.fillStyle='rgba(255,244,230,.36)';
     for(const[ox,r]of[[-34,17],[0,24],[36,18]]){
