@@ -2753,6 +2753,27 @@ export function drawMap(c,G,t){
     c.fillStyle=i%4===0?'#d8b4fe':i%4===1?'#ffb35c':'#ffe9b8';
     c.beginPath();c.arc(px,py,i%5===0?2.6:1.7,0,7);c.fill();}
   c.globalAlpha=1;
+  // V32 marching light: sparks travel the road the squad has won,
+  // always flowing toward the current node — progress you can watch.
+  const trail=G.nodes.slice(0,G.battlesWon+1).map(nodeXY);
+  if(trail.length>1){
+    const segs=[];let total=0;
+    for(let i=0;i<trail.length-1;i++){
+      const len=Math.hypot(trail[i+1][0]-trail[i][0],
+        trail[i+1][1]-trail[i][1]);
+      segs.push(len);total+=len;}
+    for(let k=0;k<16;k++){
+      let d=((k/16)+(t*.045)%1)%1*total;
+      let i=0;while(i<segs.length-1&&d>segs[i]){d-=segs[i];i++;}
+      const f=segs[i]?d/segs[i]:0;
+      const px=trail[i][0]+(trail[i+1][0]-trail[i][0])*f;
+      const py=trail[i][1]+(trail[i+1][1]-trail[i][1])*f;
+      const tw=.55+.45*Math.sin(t*6+k*2.2);
+      c.globalAlpha=tw;c.fillStyle='#ffe9a8';
+      c.beginPath();c.arc(px,py,3.1,0,7);c.fill();
+      c.globalAlpha=tw*.4;c.fillStyle='#ffb35c';
+      c.beginPath();c.arc(px,py,6.4,0,7);c.fill();}
+    c.globalAlpha=1;}
   const cur=G.nodes.find(n=>n.current);
   if(cur){const[x,y]=nodeXY(cur),pr=34+4*Math.sin(t*4);
     c.beginPath();c.arc(x,y,pr,0,7);
@@ -2760,6 +2781,15 @@ export function drawMap(c,G,t){
     c.beginPath();c.arc(x,y,pr+9,0,7);
     c.strokeStyle='rgba(255,217,122,.45)';c.lineWidth=2;c.stroke();}
   c.restore();}
+// V32 campaign map polish (Akmal: map campaign bisa dipoles lagi).
+// Audit of v31: landmarks sat flat behind the road with no name or
+// aura, act banners were plain name plates, the road gave no sense
+// of direction, and the world lip was a flat poster edge. Now each
+// landmark burns with an aura + name plaque in a road-free gap, act
+// banners carry battle span + exact boss + progress pips, chevrons
+// point down every road stretch, special nodes halo in kind colour,
+// foreground hills/corner dressing + compass + gold frame give the
+// land depth, and overlay sparks march the won road to YOU.
 function drawMapRaw(c,G,t){
   backdrop(c,t,true);topbar(c,G,'CAMPAIGN MAP');
   twistBanner(c,16,54,796,
@@ -2901,10 +2931,30 @@ function drawMapRaw(c,G,t){
   c.strokeStyle='rgba(147,51,234,.55)';c.lineWidth=13;
   c.beginPath();c.moveTo(930,552);c.quadraticCurveTo(1010,440,980,340);
   c.quadraticCurveTo(962,272,1018,196);c.stroke();
-  // landmarks behind the road
+  // V32 landmarks: aura halo behind each mass so it lifts off its
+  // biome, then a name plaque at its foot — the three destinations
+  // read as places, not dressing the road happens to pass.
+  for(const[hx,hy,hr,hc]of[[168,262,120,'255,150,70'],
+      [646,252,118,'140,220,255'],[1152,300,132,'196,150,250']]){
+    const hg=c.createRadialGradient(hx,hy,8,hx,hy,hr);
+    hg.addColorStop(0,`rgba(${hc},.42)`);hg.addColorStop(1,`rgba(${hc},0)`);
+    c.fillStyle=hg;c.fillRect(hx-hr,hy-hr,hr*2,hr*2);}
   mapLandmark(c,'volcano',168,308,.8);
   mapLandmark(c,'falls',646,306,.85);
   mapLandmark(c,'throne',1152,366,.82);
+  // floating eclipse shards orbiting the throne, embers over the peak
+  for(let i=0;i<9;i++){const sx=1152+Math.cos(i*2.4)*(86+(i%3)*22),
+      sy=268+Math.sin(i*2.4)*46-(i%4)*9;
+    c.save();c.translate(sx,sy);c.rotate(i*.7);
+    c.beginPath();c.moveTo(0,-9-(i%3)*3);c.lineTo(5,4);c.lineTo(-5,4);
+    c.closePath();c.fillStyle='rgba(216,180,254,.92)';c.fill();
+    c.strokeStyle='#7a4fd0';c.lineWidth=1.2;c.stroke();c.restore();}
+  for(let i=0;i<14;i++){const ex=128+((i*37)%92),ey=196-((i*29)%64);
+    c.globalAlpha=.45+.5*((i*13)%10)/10;c.fillStyle='#ffb35c';
+    c.beginPath();c.arc(ex,ey,1.6+(i%3),0,7);c.fill();}
+  c.globalAlpha=1;
+  // (name plaques are drawn in the foreground layer below, after
+  // road and nodes, so dressing can never bury the words)
   // dressing: pines, palms of the stair, crystals of the throne
   for(let i=0;i<64;i++){
     const x=24+((i*173)%1232),y=150+((i*131)%376);
@@ -3024,12 +3074,24 @@ function drawMapRaw(c,G,t){
     c.lineTo(gx+24,208);c.lineTo(gx,196);c.lineTo(gx-24,208);
     c.closePath();c.fillStyle='#7a2c8f';c.fill();
     eclipseEmblem(c,gx,191,8.5);}
-  // act name banners planted in their lands
+  // V32 act banners carry the act's exact stake: battle span, the
+  // boss waiting at its end (same pick newBattle makes), and eight
+  // progress pips filled by battles already won in that act.
   biomes.forEach((b,i)=>{
     const cx=[226,664,1078][i];
-    panel(c,cx-168,116,336,30,i===0?'rgba(46,80,34,.92)':
-      i===1?'rgba(24,58,96,.92)':'rgba(52,32,96,.94)','#ffd97a');
-    txt(c,b.name,cx,131,14,b.nc,'center','900','Verdana,sans-serif');});
+    const actBoss=BOSSES[(i*4+(G.seed%4))%BOSSES.length];
+    const wonInAct=Math.max(0,Math.min(8,G.battlesWon-i*8));
+    panel(c,cx-168,112,336,42,i===0?'rgba(46,80,34,.94)':
+      i===1?'rgba(24,58,96,.94)':'rgba(52,32,96,.96)','#ffd97a');
+    txt(c,b.name,cx,124,14.5,b.nc,'center','900','Verdana,sans-serif');
+    txt(c,`BATTLES ${i*8+1}–${i*8+8} · ♛ ${actBoss.name}`,cx,137,10.5,
+      '#ffe6b0','center','800','Verdana,sans-serif');
+    for(let p=0;p<8;p++){const px=cx-56+p*16;
+      c.beginPath();c.arc(px,147,4,0,7);
+      c.fillStyle=p<wonInAct?'#8fe388':'rgba(255,246,220,.28)';c.fill();
+      c.strokeStyle='rgba(255,217,122,.85)';c.lineWidth=1.1;c.stroke();}
+    if(wonInAct===8)txt(c,'✓',cx+140,133,17,'#8fe388','center','900',
+      'Verdana,sans-serif');});
   // ---- the war-road: shadow, stone bed, lit centre line ----
   const pts=G.nodes.map(nodeXY);
   // V15: road curves through the nodes (quadratic via midpoints)
@@ -3064,6 +3126,20 @@ function drawMapRaw(c,G,t){
   c.strokeStyle='rgba(255,205,90,.95)';c.lineWidth=5;
   c.lineCap='round';c.lineJoin='round';
   roadPath(pts.slice(0,G.battlesWon+1));c.stroke();
+  // V32 direction chevrons worn into every road stretch: gold where
+  // the squad has marched, pale ahead — the route reads one-way
+  // toward the throne at a glance, no numbers needed.
+  for(let i=0;i<pts.length-1;i++){
+    const[x1,y1]=pts[i],[x2,y2]=pts[i+1];
+    const ang=Math.atan2(y2-y1,x2-x1);
+    for(const f of[.38,.68]){
+      const px=x1+(x2-x1)*f,py=y1+(y2-y1)*f;
+      c.save();c.translate(px,py);c.rotate(ang);
+      c.strokeStyle=i<G.battlesWon?'rgba(255,190,70,.95)':
+        'rgba(255,248,228,.62)';
+      c.lineWidth=3.4;c.lineCap='round';c.lineJoin='round';
+      c.beginPath();c.moveTo(-5,-6);c.lineTo(4,0);c.lineTo(-5,6);c.stroke();
+      c.restore();}}
   // road torches between nodes + war flags over boss gates
   for(let i=0;i<pts.length-1;i++){
     const[x1,y1]=pts[i],[x2,y2]=pts[i+1];
@@ -3086,6 +3162,14 @@ function drawMapRaw(c,G,t){
   // ---- nodes: massed medallions with number pills ----
   for(const n of G.nodes){
     const[x,y]=nodeXY(n),r=n.kind==='boss'?27:20;
+    // V32 special nodes burn with a kind-coloured halo so elite /
+    // omen / boss stops stand out from plain battles down the road
+    if(n.kind!=='battle'&&!n.done){
+      const hc=n.kind==='boss'?'255,90,90':n.kind==='elite'?
+        '196,150,250':'120,205,255';
+      const hg=c.createRadialGradient(x,y,4,x,y,r+22);
+      hg.addColorStop(0,`rgba(${hc},.55)`);hg.addColorStop(1,`rgba(${hc},0)`);
+      c.fillStyle=hg;c.fillRect(x-r-22,y-r-22,(r+22)*2,(r+22)*2);}
     c.beginPath();c.ellipse(x,y+r*.72,r*1.05,r*.34,0,0,7);
     c.fillStyle='rgba(16,10,40,.45)';c.fill();
     if(n.current){const pr=r+9+3*Math.sin(t*4);
@@ -3120,6 +3204,54 @@ function drawMapRaw(c,G,t){
       txt(c,n.kind.toUpperCase(),x,y-r-13.5,10,
         n.kind==='boss'?'#ffb0a0':n.kind==='elite'?'#d8b4fe':'#a8dcff',
         'center','900','Verdana,sans-serif');}}
+  // V32 foreground depth: dark hill silhouettes with lit crests along
+  // the world lip + cropped corner dressing, so the land sits in
+  // space instead of reading as a flat poster behind the panels.
+  for(const[base,amp,col]of[[536,15,'rgba(30,44,52,.82)'],
+      [546,10,'rgba(20,30,44,.92)']]){
+    c.beginPath();c.moveTo(0,552);
+    for(let x=0;x<=1280;x+=64)
+      c.lineTo(x,base-Math.abs(Math.sin(x*.008+base))*amp);
+    c.lineTo(1280,552);c.closePath();c.fillStyle=col;c.fill();
+    c.strokeStyle='rgba(255,232,190,.4)';c.lineWidth=1.8;c.stroke();}
+  pineTree(c,20,556,1.7,'#1e6e4a','#123f2c');
+  pineTree(c,52,560,1.25,'#2a8a5c','#17543a');
+  for(const[ox,hh]of[[-16,64],[0,92],[16,70]]){
+    c.beginPath();c.moveTo(1268+ox-11,556);c.lineTo(1268+ox,556-hh);
+    c.lineTo(1268+ox+11,556);c.closePath();
+    c.fillStyle='rgba(150,104,224,.95)';c.fill();
+    c.beginPath();c.moveTo(1268+ox,556-hh);c.lineTo(1268+ox+11,556);
+    c.lineTo(1268+ox,556);c.closePath();
+    c.fillStyle='rgba(255,255,255,.38)';c.fill();
+    c.strokeStyle='#4c309c';c.lineWidth=1.6;c.stroke();}
+  // landmark name plaques, centres offset into road-free gaps
+  for(const[px,py,label,lc]of[[132,344,'▲ EMBER PEAK','#ffb35c'],
+      [596,176,'≈ DROWNED FALLS','#8fd0ff'],
+      [1204,384,'♛ ECLIPSE THRONE','#d8b4fe']]){
+    rr(c,px-62,py,124,19,9);c.fillStyle='rgba(18,14,44,.92)';c.fill();
+    c.strokeStyle=lc;c.lineWidth=1.4;c.stroke();
+    txt(c,label,px,py+9.5,10.5,lc,'center','900','Verdana,sans-serif');}
+  // compass rose in the road-free top-left corner of the world
+  c.save();c.translate(34,140);
+  c.beginPath();c.arc(0,0,23,0,7);
+  c.fillStyle='rgba(18,14,44,.88)';c.fill();
+  c.strokeStyle='#ffd97a';c.lineWidth=2;c.stroke();
+  for(let k=0;k<8;k++){const a=k*Math.PI/4,long=k%2===0;
+    c.beginPath();c.moveTo(Math.cos(a)*4,Math.sin(a)*4);
+    c.lineTo(Math.cos(a+.32)*7,Math.sin(a+.32)*7);
+    c.lineTo(Math.cos(a)*(long?20:13),Math.sin(a)*(long?20:13));
+    c.lineTo(Math.cos(a-.32)*7,Math.sin(a-.32)*7);c.closePath();
+    c.fillStyle=k===6?'#ff9a8a':long?'#ffd97a':'#aab6d8';c.fill();}
+  c.beginPath();c.arc(0,0,4,0,7);c.fillStyle='#fff3d0';c.fill();
+  txt(c,'N',0,-29,12,'#ffe6b0','center','900','Verdana,sans-serif');
+  c.restore();
+  // carved gold frame around the whole world
+  c.strokeStyle='rgba(255,217,122,.9)';c.lineWidth=2.6;
+  c.strokeRect(2,106,1276,444);
+  c.strokeStyle='rgba(20,14,44,.65)';c.lineWidth=1.2;
+  c.strokeRect(6,110,1268,436);
+  for(const[cx,cy]of[[2,106],[1278,106],[2,550],[1278,550]])
+    eclipseEmblem(c,cx,cy,9);
   c.restore();
   // ---- bottom strip: squad / next battle / enter ----
   panel(c,16,560,544,124,'#2a3568');
@@ -3346,15 +3478,14 @@ function drawCodexRaw(c,G,t){
       rr(c,sx+2,sy+6,25,3.6,1.8);c.fillStyle='rgba(255,255,255,.16)';c.fill();
       rr(c,sx+2,sy+6,25*Math.min(1,v/mx),3.6,1.8);
       c.fillStyle=`hsl(${cls.hue} 90% 64%)`;c.fill();});
-    // V31: medallions carry real ability power; best shade hit at right
-    const bestShade=Math.max(...abAll.filter(a=>['dmg','aoe','dot']
-      .includes(a.kind)).map(a=>a.power*2));
-    abAll.forEach((a,j)=>{const ax=tx+9+j*18.5;
-      abilityIcon(c,ax,y+86,8.6,a.kind,cls.hue);
-      txt(c,`${a.power}`,ax,y+98,8.5,'#ffe6b0','center','900',
-        'Verdana,sans-serif');});
-    txt(c,`×2 ${bestShade}`,tx+tw2-11,y+90,10.5,'#d8b4fe','center','900',
-      'Verdana,sans-serif');});
+    // V32: medallions carry real ability power, centred as one clean
+    // row of four. The ×2 shade-hit tag that crowded the right edge
+    // in v31 is gone (Akmal: ganggu, lebih rapih yang ga ada ×2) —
+    // shade ×2 already reads on battle, map and recruit frames.
+    abAll.forEach((a,j)=>{const ax=tx+12+j*24;
+      abilityIcon(c,ax,y+85,9.5,a.kind,cls.hue);
+      txt(c,`${a.power}`,ax,y+99,9,'#ffe6b0','center','900',
+        'Verdana,sans-serif');});});
   // V31 rank strip: carved panel, four rank pips growing in size
   panel(c,190,626,900,34,'#161c30','#c9a24d');
   const rankNames=['RECRUIT','VETERAN','CHAMPION','LEGEND'];
