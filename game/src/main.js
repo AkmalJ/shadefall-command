@@ -15,7 +15,7 @@ const G={seed:+(qs.get('seed')||7),scene:'title',gold:180,relics:[],squad:['knig
   ranks:[0,0,0,0,0],battleIdx:0,battlesWon:0,totalShadeKills:0,campaignWon:false,score:0,
   battle:null,selected:null,target:null,ability:null,plan:'',plan2:'',draft:[],nodes:campaignMap(7),
   muted:false,fxUnit:{},particles:[],floaters:[],shake:0,animating:false,log:[],
-  comp:qs.get('comp')||'arena',bg:qs.get('bg')||'horizon',
+  comp:qs.get('comp')||'slab',bg:qs.get('bg')||'horizon',
   tv:qs.get('tv')||'a'};
 window.__game=G;window.__audio=AudioSys;
 function startBattle(idx){
