@@ -170,7 +170,10 @@ export function assignIntents(st){
     const targets=st.units.filter(p=>p.alive&&p.side==='player');
     if(!targets.length){u.intent=null;continue;}
     const t=targets.sort((a,b)=>dist(u,a)-dist(u,b))[0];
-    const ab=ABILITIES.find(a=>a.cls===u.cls&&a.tier===0);
+    // QA v33: intent must quote the ability the AI actually uses
+    // (strongest damaging), not tier 0 — it under-reported damage.
+    const ab=ABILITIES.filter(a=>a.cls===u.cls&&a.kind!=='heal'&&a.kind!=='buff')
+      .sort((a,b)=>b.power-a.power)[0];
     const f=forecast(st,u,t,ab);
     u.intent={target:t.uid,targetName:t.name,ability:ab.name,
       dmg:f.dmg,shade:f.shade,kill:f.kill};}

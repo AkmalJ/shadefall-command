@@ -66,23 +66,28 @@ for (const cls of CLASSES) AB[cls.id].forEach(([name,cost,power,kind],i) =>
 // (hue+sat+light all separated, no shared family palette), a regular
 // pattern, a silhouette prop, and a 2-letter code chip drawn on the
 // tile corner + explained in the battle legend strip. col=[h,s,l].
+// V29 vivid pass (Akmal: warnanya agak pudar): every terrain's
+// saturation AND lightness raised — measured v28 frames sat .418 /
+// lum 94.4 vs top-100 benchmark sat .409 / lum 106.4, so the fade was
+// low value, not low chroma alone. Dead entries fixed hardest:
+// ash 9%->30% sat, fort 30%->52%, ember 42%/24% -> 72%/34%.
 export const TERRAINS = [
-  {id:'plain',name:'Plain',move:1,def:0,hue:82,label:'OPEN',code:'PL',col:[82,54,52],pat:'mow'},
-  {id:'forest',name:'Forest',move:2,def:2,hue:145,label:'+2 DEF',code:'FO',col:[145,52,29],pat:'pines'},
-  {id:'hill',name:'Hill',move:2,def:1,hue:52,label:'HIGH +3 DMG',code:'HI',col:[52,44,47],pat:'contour'},
-  {id:'fort',name:'Fort',move:1,def:3,hue:222,label:'+3 DEF',code:'FT',col:[222,30,54],pat:'brick'},
-  {id:'water',name:'Water',move:3,def:-1,hue:205,label:'SLOW',code:'WA',col:[205,78,40],pat:'waves'},
-  {id:'ruin',name:'Ruin',move:2,def:2,hue:30,label:'COVER +2',code:'RU',col:[30,48,56],pat:'cracks'},
-  {id:'ember',name:'Ember Field',move:1,def:0,hue:12,label:'BURN 3',code:'EM',col:[12,42,24],pat:'coals'},
-  {id:'shrine',name:'Shrine',move:1,def:1,hue:46,label:'HEAL 4',code:'SH',col:[46,72,70],pat:'rays'},
-  {id:'thorn',name:'Thornfield',move:2,def:0,hue:78,label:'THORNS 2',code:'TH',col:[78,52,35],pat:'vines'},
-  {id:'crystal',name:'Crystal Spire',move:2,def:2,hue:186,label:'ARCANE +3',code:'CR',col:[186,82,60],pat:'facets'},
-  {id:'ash',name:'Ashen Mire',move:3,def:0,hue:270,label:'SLOW + BURN',code:'AS',col:[270,9,49],pat:'ashdots'},
-  {id:'bridge',name:'Moon Bridge',move:1,def:1,hue:258,label:'SHADE ANCHOR',code:'BR',col:[258,44,51],pat:'planks'},
-  {id:'lava',name:'Lava Flow',move:2,def:-1,hue:18,label:'BURN 5',code:'LA',col:[18,92,49],pat:'lavapool'},
-  {id:'ice',name:'Frozen Lake',move:1,def:0,hue:195,label:'SLIP SLOW',code:'IC',col:[195,62,83],pat:'icecracks'},
-  {id:'grove',name:'Moon Grove',move:2,def:2,hue:162,label:'HEAL 3 COVER',code:'GR',col:[162,50,43],pat:'moons'},
-  {id:'spire',name:'Sun Spire',move:2,def:1,hue:38,label:'HIGH +4 DMG',code:'SP',col:[38,68,45],pat:'sunrays'},
+  {id:'plain',name:'Plain',move:1,def:0,hue:82,label:'OPEN',code:'PL',col:[82,70,56],pat:'mow'},
+  {id:'forest',name:'Forest',move:2,def:2,hue:145,label:'+2 DEF',code:'FO',col:[145,66,34],pat:'pines'},
+  {id:'hill',name:'Hill',move:2,def:1,hue:52,label:'HIGH +3 DMG',code:'HI',col:[52,64,52],pat:'contour'},
+  {id:'fort',name:'Fort',move:1,def:3,hue:222,label:'+3 DEF',code:'FT',col:[222,52,60],pat:'brick'},
+  {id:'water',name:'Water',move:3,def:-1,hue:205,label:'SLOW',code:'WA',col:[205,90,47],pat:'waves'},
+  {id:'ruin',name:'Ruin',move:2,def:2,hue:30,label:'COVER +2',code:'RU',col:[30,64,59],pat:'cracks'},
+  {id:'ember',name:'Ember Field',move:1,def:0,hue:12,label:'BURN 3',code:'EM',col:[12,72,34],pat:'coals'},
+  {id:'shrine',name:'Shrine',move:1,def:1,hue:46,label:'HEAL 4',code:'SH',col:[46,84,72],pat:'rays'},
+  {id:'thorn',name:'Thornfield',move:2,def:0,hue:78,label:'THORNS 2',code:'TH',col:[78,68,41],pat:'vines'},
+  {id:'crystal',name:'Crystal Spire',move:2,def:2,hue:186,label:'ARCANE +3',code:'CR',col:[186,92,64],pat:'facets'},
+  {id:'ash',name:'Ashen Mire',move:3,def:0,hue:270,label:'SLOW + BURN',code:'AS',col:[270,30,54],pat:'ashdots'},
+  {id:'bridge',name:'Moon Bridge',move:1,def:1,hue:258,label:'SHADE ANCHOR',code:'BR',col:[258,66,58],pat:'planks'},
+  {id:'lava',name:'Lava Flow',move:2,def:-1,hue:18,label:'BURN 5',code:'LA',col:[18,96,54],pat:'lavapool'},
+  {id:'ice',name:'Frozen Lake',move:1,def:0,hue:195,label:'SLIP SLOW',code:'IC',col:[195,76,85],pat:'icecracks'},
+  {id:'grove',name:'Moon Grove',move:2,def:2,hue:162,label:'HEAL 3 COVER',code:'GR',col:[162,66,48],pat:'moons'},
+  {id:'spire',name:'Sun Spire',move:2,def:1,hue:38,label:'HIGH +4 DMG',code:'SP',col:[38,82,51],pat:'sunrays'},
 ];
 const FOE_PRE = ['Gloom','Dusk','Umbral','Eclipse'];
 export const ENEMIES = [];
