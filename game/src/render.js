@@ -2767,7 +2767,7 @@ export function drawMap(c,G,t){
       c.beginPath();c.arc(px,py,6.4,0,7);c.fill();}
     c.globalAlpha=1;}
   const cur=G.nodes.find(n=>n.current);
-  if(cur){const[x,y]=nodeXY(cur),pr=34+4*Math.sin(t*4);
+  if(cur){const[x,y]=nodeXY(cur),pr=41+4*Math.sin(t*4);
     c.beginPath();c.arc(x,y,pr,0,7);
     c.strokeStyle='rgba(255,243,208,.9)';c.lineWidth=3;c.stroke();
     c.beginPath();c.arc(x,y,pr+9,0,7);
@@ -2787,7 +2787,7 @@ function drawMapRaw(c,G,t){
   twistBanner(c,16,54,796,
     '24 BATTLES · 3 ACTS · THE ECLIPSE THRONE ENDS THE RUN',18);
   slabBar(c,828,54,436,42,'#4a38a8','#372a86');
-  txt(c,'⚔ BATTLE · ★ ELITE · ? OMEN · ♛ BOSS',1046,76,15,'#ffe6b0',
+  txt(c,'⚔ BATTLE · ★ ELITE · ? OMEN · ♛ BOSS',1046,76,16.5,'#ffe6b0',
     'center','900','Verdana,sans-serif');
   // ---- the world, edge to edge ----
   c.save();c.beginPath();c.rect(0,104,W,448);c.clip();
@@ -2859,7 +2859,7 @@ function drawMapRaw(c,G,t){
       c.lineTo(hx1,552);c.closePath();
       c.fillStyle=`rgba(${hcol},${.16+layer*.13})`;c.fill();
       c.strokeStyle='rgba(255,246,220,.30)';c.lineWidth=2;c.stroke();}}
-  for(let i=0;i<150;i++){const x=(i*167)%1280,y=150+((i*181)%386);
+  for(let i=0;i<64;i++){const x=(i*167)%1280,y=150+((i*181)%386);
     c.fillStyle=['rgba(255,217,122,.85)','rgba(255,154,184,.85)',
       'rgba(216,180,254,.85)','rgba(255,255,255,.85)'][i%4];
     for(let p=0;p<5;p++){const a=p*Math.PI*2/5;
@@ -2931,9 +2931,9 @@ function drawMapRaw(c,G,t){
     const hg=c.createRadialGradient(hx,hy,8,hx,hy,hr);
     hg.addColorStop(0,`rgba(${hc},.42)`);hg.addColorStop(1,`rgba(${hc},0)`);
     c.fillStyle=hg;c.fillRect(hx-hr,hy-hr,hr*2,hr*2);}
-  mapLandmark(c,'volcano',168,308,.8);
-  mapLandmark(c,'falls',646,306,.85);
-  mapLandmark(c,'throne',1152,366,.82);
+  mapLandmark(c,'volcano',168,318,1.02);
+  mapLandmark(c,'falls',646,316,1.06);
+  mapLandmark(c,'throne',1152,378,1.02);
   // floating eclipse shards orbiting the throne, embers over the peak
   for(let i=0;i<9;i++){const sx=1152+Math.cos(i*2.4)*(86+(i%3)*22),
       sy=268+Math.sin(i*2.4)*46-(i%4)*9;
@@ -2951,7 +2951,7 @@ function drawMapRaw(c,G,t){
   for(let i=0;i<64;i++){
     const x=24+((i*173)%1232),y=150+((i*131)%376);
     if(G.nodes.some(n=>{const[nx,ny]=nodeXY(n);
-      return Math.abs(nx-x)<34&&Math.abs(ny-y)<34;}))continue;
+      return Math.abs(nx-x)<46&&Math.abs(ny-y)<46;}))continue;
     if(x<452){pineTree(c,x,y,.78+((i*13)%10)/30,
       i%2?'#2fae5c':'#3ec97e',i%2?'#17603e':'#1e7a46');}
     else if(x<876){c.strokeStyle='#2e6e52';c.lineWidth=4;
@@ -3073,13 +3073,13 @@ function drawMapRaw(c,G,t){
     const cx=[226,664,1078][i];
     const actBoss=BOSSES[(i*4+(G.seed%4))%BOSSES.length];
     const wonInAct=Math.max(0,Math.min(8,G.battlesWon-i*8));
-    panel(c,cx-168,112,336,42,i===0?'rgba(46,80,34,.94)':
-      i===1?'rgba(24,58,96,.94)':'rgba(52,32,96,.96)','#ffd97a');
-    txt(c,b.name,cx,124,14.5,b.nc,'center','900','Verdana,sans-serif');
-    txt(c,`BATTLES ${i*8+1}–${i*8+8} · ♛ ${actBoss.name}`,cx,137,10.5,
+    panel(c,cx-176,110,352,50,i===0?'rgba(46,80,34,.96)':
+      i===1?'rgba(24,58,96,.96)':'rgba(52,32,96,.97)','#ffd97a');
+    txt(c,b.name,cx,124,17,b.nc,'center','900','Verdana,sans-serif');
+    txt(c,`BATTLES ${i*8+1}–${i*8+8} · ♛ ${actBoss.name}`,cx,141,12,
       '#ffe6b0','center','800','Verdana,sans-serif');
-    for(let p=0;p<8;p++){const px=cx-56+p*16;
-      c.beginPath();c.arc(px,147,4,0,7);
+    for(let p=0;p<8;p++){const px=cx-63+p*18;
+      c.beginPath();c.arc(px,152,4.6,0,7);
       c.fillStyle=p<wonInAct?'#8fe388':'rgba(255,246,220,.28)';c.fill();
       c.strokeStyle='rgba(255,217,122,.85)';c.lineWidth=1.1;c.stroke();}
     if(wonInAct===8)txt(c,'✓',cx+140,133,17,'#8fe388','center','900',
@@ -3153,7 +3153,7 @@ function drawMapRaw(c,G,t){
     txt(c,'♛',x+38,y-49.5,11,'#ffe6b0','center','900','Verdana,sans-serif');}
   // ---- nodes: massed medallions with number pills ----
   for(const n of G.nodes){
-    const[x,y]=nodeXY(n),r=n.kind==='boss'?27:20;
+    const[x,y]=nodeXY(n),r=n.kind==='boss'?32:23;
     // V32 special nodes burn with a kind-coloured halo so elite /
     // omen / boss stops stand out from plain battles down the road
     if(n.kind!=='battle'&&!n.done){
@@ -3179,21 +3179,21 @@ function drawMapRaw(c,G,t){
     c.beginPath();c.arc(x,y,r-4.5,Math.PI*1.02,Math.PI*1.62);
     c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2.2;c.stroke();
     txt(c,n.done?'✓':n.kind==='boss'?'♛':n.kind==='elite'?'★':
-      n.kind==='event'?'?':'⚔',x,y+1,n.kind==='boss'?25:18,'#fff',
+      n.kind==='event'?'?':'⚔',x,y+1,n.kind==='boss'?30:21,'#fff',
       'center','900','Verdana,sans-serif');
     // number pill under every node
-    rr(c,x-15,y+r+3,30,17,8);c.fillStyle='rgba(20,16,48,.92)';c.fill();
-    c.strokeStyle='rgba(255,217,122,.8)';c.lineWidth=1.2;c.stroke();
-    txt(c,String(n.i+1),x,y+r+11.5,11,'#ffe6b0','center','900','Verdana,sans-serif');
+    rr(c,x-18,y+r+3,36,20,9);c.fillStyle='rgba(20,16,48,.94)';c.fill();
+    c.strokeStyle='rgba(255,217,122,.9)';c.lineWidth=1.4;c.stroke();
+    txt(c,String(n.i+1),x,y+r+13,13,'#ffe6b0','center','900','Verdana,sans-serif');
     if(n.current){
-      panel(c,x-34,y-r-40,68,24,'#8a3a1c','#ffb35c');
-      txt(c,'▼ YOU',x,y-r-28,13,'#ffe6b0','center','900','Verdana,sans-serif');}
+      panel(c,x-40,y-r-46,80,28,'#8a3a1c','#ffb35c');
+      txt(c,'▼ YOU',x,y-r-32,15,'#ffe6b0','center','900','Verdana,sans-serif');}
     else if(n.kind!=='battle'&&!n.done){
       // kind label on a dark plaque: readable over any biome/road
-      rr(c,x-27,y-r-22,54,17,8);c.fillStyle='rgba(18,14,44,.88)';c.fill();
+      rr(c,x-33,y-r-26,66,21,9);c.fillStyle='rgba(18,14,44,.92)';c.fill();
       c.strokeStyle=n.kind==='boss'?'#ff9a8a':n.kind==='elite'?'#d8b4fe':'#8fd0ff';
-      c.lineWidth=1.3;c.stroke();
-      txt(c,n.kind.toUpperCase(),x,y-r-13.5,10,
+      c.lineWidth=1.5;c.stroke();
+      txt(c,n.kind==='event'?'OMEN':n.kind.toUpperCase(),x,y-r-15.5,12,
         n.kind==='boss'?'#ffb0a0':n.kind==='elite'?'#d8b4fe':'#a8dcff',
         'center','900','Verdana,sans-serif');}}
   // V32 foreground depth: dark hill silhouettes with lit crests along
@@ -3218,11 +3218,11 @@ function drawMapRaw(c,G,t){
     c.strokeStyle='#4c309c';c.lineWidth=1.6;c.stroke();}
   // landmark name plaques, centres offset into road-free gaps
   for(const[px,py,label,lc]of[[132,344,'▲ EMBER PEAK','#ffb35c'],
-      [596,176,'≈ DROWNED FALLS','#8fd0ff'],
-      [1204,384,'♛ ECLIPSE THRONE','#d8b4fe']]){
-    rr(c,px-62,py,124,19,9);c.fillStyle='rgba(18,14,44,.92)';c.fill();
-    c.strokeStyle=lc;c.lineWidth=1.4;c.stroke();
-    txt(c,label,px,py+9.5,10.5,lc,'center','900','Verdana,sans-serif');}
+      [646,436,'≈ DROWNED FALLS','#8fd0ff'],
+      [1196,384,'♛ ECLIPSE THRONE','#d8b4fe']]){
+    rr(c,px-82,py,164,25,11);c.fillStyle='rgba(18,14,44,.94)';c.fill();
+    c.strokeStyle=lc;c.lineWidth=1.8;c.stroke();
+    txt(c,label,px,py+12.5,13.5,lc,'center','900','Verdana,sans-serif');}
   // compass rose in the road-free top-left corner of the world
   c.save();c.translate(34,140);
   c.beginPath();c.arc(0,0,23,0,7);
@@ -3252,20 +3252,20 @@ function drawMapRaw(c,G,t){
   const pwr=G.squad.reduce((sum,id)=>{const cl=CLASSES.find(x=>x.id===id);
     return sum+(cl?cl.hp+cl.atk*3+cl.def*2:0);},0);
   fitTxt(c,`YOUR SQUAD · POWER ${pwr}${synTxt?' · SYNERGY '+synTxt:' · NO SYNERGY YET'}`,
-    288,578,524,14,'#ffd97a');
+    288,578,524,15.5,'#ffd97a');
   G.squad.forEach((id,i)=>{const cls=CLASSES.find(x=>x.id===id);
     const x=66+i*92;
-    c.beginPath();c.arc(x,622,27,0,7);
-    const pg=c.createRadialGradient(x-8,608,5,x,622,29);
+    c.beginPath();c.arc(x,620,30,0,7);
+    const pg=c.createRadialGradient(x-8,606,5,x,620,32);
     pg.addColorStop(0,`hsl(${cls.hue} 82% 64%)`);
     pg.addColorStop(1,`hsl(${cls.hue} 72% 30%)`);
     c.fillStyle=pg;c.fill();
     c.strokeStyle='#ffd97a';c.lineWidth=2.2;c.stroke();
-    c.save();c.beginPath();c.arc(x,622,25,0,7);c.clip();
-    drawUnit(c,{uid:i+2,side:'player',hue:cls.hue,sil:cls.sil},x,652,.66,t,{});
+    c.save();c.beginPath();c.arc(x,620,28,0,7);c.clip();
+    drawUnit(c,{uid:i+2,side:'player',hue:cls.hue,sil:cls.sil},x,654,.72,t,{});
     c.restore();
-    fitTxt(c,cls.name,x,660,88,11,'#ffffff');
-    txt(c,`${RANKS[G.ranks[i]||0]} · ${cls.school}`,x,675,9,'#cdbcf5',
+    fitTxt(c,cls.name,x,662,90,13,'#ffffff');
+    txt(c,`${RANKS[G.ranks[i]||0]} · ${cls.school}`,x,677,10.5,'#cdbcf5',
       'center','800','Verdana,sans-serif');});
   panel(c,576,560,388,124,'#232c58');
   txt(c,'NEXT BATTLE',770,578,14,'#ffd97a','center','900','Verdana,sans-serif');
