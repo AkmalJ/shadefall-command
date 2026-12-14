@@ -1495,7 +1495,22 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   else topPath();
   c.fillStyle=g;c.fill();
   c.save();c.clip();
+  // V28 mottled ground: soft seeded light/shade pools under the
+  // pattern so the slab top reads as painted earth, not flat fill.
+  for(let i=0;i<7;i++){const mx=x+8+rnd()*(cw-16),my=ty+6+rnd()*(ch-12),
+      mr=13+rnd()*22,lit=rnd()<.55;
+    const mg=c.createRadialGradient(mx,my,1,mx,my,mr);
+    mg.addColorStop(0,lit?'rgba(255,248,215,.20)':'rgba(10,18,16,.20)');
+    mg.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=mg;c.beginPath();c.ellipse(mx,my,mr,mr*.55,0,0,7);c.fill();}
   tilePattern(c,x,ty,cw,ch,ter,rnd);
+  // V28 sun pool upper-right + contact shade lower-left on every top
+  const sp=c.createRadialGradient(x+cw*.78,ty+ch*.22,2,x+cw*.78,ty+ch*.22,cw*.62);
+  sp.addColorStop(0,'rgba(255,244,205,.22)');sp.addColorStop(1,'rgba(255,244,205,0)');
+  c.fillStyle=sp;c.fillRect(x,ty,cw,ch);
+  const cs=c.createLinearGradient(x,ty+ch*.55,x+cw*.3,ty+ch);
+  cs.addColorStop(0,'rgba(8,14,18,0)');cs.addColorStop(1,'rgba(8,14,18,.24)');
+  c.fillStyle=cs;c.fillRect(x,ty,cw,ch);
   // V21 bevel follows the parallelogram edges (axis-aligned rects
   // inside a sheared top were the main "aneh" read): lit north-west
   // inner rim, shaded south-east inner rim, same light every tile.
@@ -1537,7 +1552,20 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
     c.fillRect(x+1,ty+ch-lip,cw-2,1.6);
     c.strokeStyle='rgba(255,240,210,.22)';c.lineWidth=1.1;
     c.beginPath();c.moveTo(x+4,ty+ch-lip*.45);
-    c.lineTo(x+cw-4,ty+ch-lip*.45);c.stroke();}
+    c.lineTo(x+cw-4,ty+ch-lip*.45);c.stroke();
+    // V28 strata detail: second sediment band, pebble flecks and
+    // hairline cracks so the lip reads as cut earth/stone strata.
+    c.strokeStyle='rgba(0,0,0,.28)';c.lineWidth=1;
+    c.beginPath();c.moveTo(x+4,ty+ch-lip*.72);
+    for(let px=x+4;px<x+cw-4;px+=14)c.lineTo(px,ty+ch-lip*.72+Math.sin(px*.5+gy)*.9);
+    c.stroke();
+    for(let i=0;i<8;i++){c.fillStyle=i%2?'rgba(255,240,210,.20)':'rgba(0,0,0,.30)';
+      c.beginPath();c.ellipse(x+6+rnd()*(cw-12),ty+ch-lip+2.5+rnd()*(lip-4),
+        2+rnd()*2.6,.9+rnd()*.9,0,0,7);c.fill();}
+    c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=.9;
+    for(let i=0;i<3;i++){const kx=x+10+rnd()*(cw-20);
+      c.beginPath();c.moveTo(kx,ty+ch-lip+1.5);
+      c.lineTo(kx+2.5,ty+ch-lip*.5);c.lineTo(kx+1,ty+ch-2);c.stroke();}}
   // V11 code chip: terrain identity in the tile corner, explained by
   // the legend strip. Plain needs no chip (it is the meadow itself).
   if(terrain!=='plain'){

@@ -700,6 +700,32 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   const ao=c.createLinearGradient(0,-26,0,4);
   ao.addColorStop(0,'rgba(10,8,30,0)');ao.addColorStop(1,'rgba(10,8,30,.38)');
   c.fillStyle=ao;c.fillRect(-44,-26,88,32);
+  // V28 brushwork: seeded painterly strokes over cloth/armour planes
+  // (body zone only, face stays clean) — warm lit dabs upper-right,
+  // cool shade dabs lower-left, one light system every frame.
+  let bs=(u.hue*7919+u.sil.length*104729)>>>0;
+  const brnd=()=>{bs=(bs*1664525+1013904223)>>>0;return bs/4294967296;};
+  c.lineCap='round';
+  for(let i=0;i<46;i++){const bx=-34+brnd()*68,by=-64+brnd()*62,
+      lit=bx+(-by)*.35>6;
+    c.strokeStyle=lit?'rgba(255,240,205,.16)':'rgba(20,16,58,.18)';
+    c.lineWidth=2.2+brnd()*2.6;
+    c.beginPath();c.moveTo(bx,by);
+    c.quadraticCurveTo(bx+5+brnd()*7,by-2-brnd()*4,bx+11+brnd()*9,by-1);
+    c.stroke();}
+  // specular sweep on the sun-side armour plane
+  const spec=c.createLinearGradient(6,-62,34,-18);
+  spec.addColorStop(0,'rgba(255,252,235,0)');
+  spec.addColorStop(.5,'rgba(255,252,235,.30)');
+  spec.addColorStop(1,'rgba(255,252,235,0)');
+  c.fillStyle=spec;
+  c.beginPath();c.moveTo(8,-64);c.lineTo(30,-58);c.lineTo(24,-14);
+  c.lineTo(4,-20);c.closePath();c.fill();
+  // warm bounce under the chin / cheek plane, keeps faces modelled
+  const bounce=c.createRadialGradient(10,-56,2,10,-56,20);
+  bounce.addColorStop(0,'rgba(255,205,160,.28)');
+  bounce.addColorStop(1,'rgba(255,205,160,0)');
+  c.fillStyle=bounce;c.fillRect(-12,-78,44,44);
   c.restore();
   c.strokeStyle='rgba(255,224,160,.85)';c.lineWidth=2.6;c.lineCap='round';
   c.beginPath();c.arc(1,-66,17.4,-1.15,.55);c.stroke();
