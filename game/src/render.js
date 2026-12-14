@@ -3437,12 +3437,15 @@ function drawCodexRaw(c,G,t){
       codexGlyph(c,tabGlyph[activeTab],x+w/2,y+34,hue);
       fitTxt(c,name.toUpperCase(),x+w/2,y+72,w-16,13,'#ffd97a');
       fitTxt(c,sub,x+w/2,y+90,w-14,10.5,'#e6ecff');});
-  }else CLASSES.forEach((cls,i)=>{
-    const x=56+(i%6)*198,y=174+Math.floor(i/6)*112,w=186,h=104;
+  }else CLASSES.slice(0,18).forEach((cls,i)=>{
+    // V34 (Akmal): 18 bigger cards instead of 24 small ones — 6x3,
+    // card 186x140. Tab totals stay honest (24 classes in catalog);
+    // rank strip says 18 of 24 shown.
+    const x=56+(i%6)*198,y=174+Math.floor(i/6)*148,w=186,h=140;
     panel(c,x,y,w,h,'#1a2038',`hsl(${cls.hue} 72% 62%)`);
     // portrait scene window: class-hue sky, eclipse, hills, hero.
     // Scene seed varies per class so neighbours never read identical.
-    const px=x+6,py=y+6,pw=72,ph=h-12;
+    const px=x+6,py=y+6,pw=80,ph=h-12;
     c.save();rr(c,px,py,pw,ph,8);c.clip();
     const sg=c.createLinearGradient(px,py,px,py+ph);
     sg.addColorStop(0,`hsl(${cls.hue} 84% 62%)`);
@@ -3474,31 +3477,27 @@ function drawCodexRaw(c,G,t){
     c.beginPath();c.ellipse(px+pw/2,py+ph-9,30,6.4,0,0,7);
     c.strokeStyle='rgba(216,180,254,.85)';c.lineWidth=1.7;c.stroke();
     drawUnit(c,{uid:i+1,side:'player',hue:cls.hue,sil:cls.sil},
-      px+pw/2,py+ph-7,.88,t,{shade:i%3===0});
+      px+pw/2,py+ph-8,1.08,t,{shade:i%3===0});
     c.restore();
     rr(c,px,py,pw,ph,8);c.strokeStyle='#ffd97a';c.lineWidth=1.8;c.stroke();
-    // name, school + synergy, stats with mini bars, ability medallions
-    const tx=x+84,tw2=w-90;
+    // name, school + PWR, stats with mini bars, ability medallions
+    const tx=x+92,tw2=w-98;
     const abAll=ABILITIES.filter(a=>a.cls===cls.id);
     const pwr=Math.round(cls.hp+cls.atk*4+cls.def*5+cls.spd*2+
       cls.move*3+cls.range*4+abAll.reduce((s,a)=>s+a.power,0));
-    fitTxt(c,cls.name.toUpperCase(),tx+tw2/2,y+16,tw2,14.5,'#ffd97a');
-    txt(c,`◆ ${cls.school} · PWR ${pwr}`,tx+tw2/2,y+33,11.5,'#cdbcf5',
-      'center','800','Verdana,sans-serif');
+    fitTxt(c,cls.name.toUpperCase(),tx+tw2/2,y+22,tw2,16,'#ffd97a');
+    fitTxt(c,`◆ ${cls.school} · PWR ${pwr}`,tx+tw2/2,y+42,tw2,12.5,'#cdbcf5');
     const stats=[['HP',cls.hp,40],['ATK',cls.atk,20],['DEF',cls.def,10],
       ['SPD',cls.spd,14],['MOV',cls.move,7],['RNG',cls.range,5]];
     stats.forEach(([n,v,mx],j)=>{
-      const sx=tx+(j%3)*32,sy=y+44+Math.floor(j/3)*17;
-      txt(c,`${n} ${v}`,sx+14,sy,9.5,'#f0e8d2','center','900',
-        'Verdana,sans-serif');
-      rr(c,sx+2,sy+6,25,3.6,1.8);c.fillStyle='rgba(255,255,255,.16)';c.fill();
-      rr(c,sx+2,sy+6,25*Math.min(1,v/mx),3.6,1.8);
-      c.fillStyle=`hsl(${cls.hue} 90% 64%)`;c.fill();});
+      const sx=tx+(j%2)*45,sy=y+60+Math.floor(j/2)*20;
+      txt(c,`${n} ${v}`,sx+21,sy,11.5,'#f0e8d2','center','900',
+        'Verdana,sans-serif');});
     // V34: medallion icons only, bigger — the tiny power numbers
     // under them were unreadable at feed size (Akmal: perlu ga?
     // nggak). Depth reads from the tabs + PWR; icons carry kind.
-    abAll.forEach((a,j)=>{const ax=tx+12+j*24;
-      abilityIcon(c,ax,y+88,11.5,a.kind,cls.hue);});});
+    abAll.forEach((a,j)=>{const ax=tx+11+j*23;
+      abilityIcon(c,ax,y+122,12,a.kind,cls.hue);});});
   // V31 rank strip: carved panel, four rank pips growing in size
   panel(c,190,626,900,34,'#161c30','#c9a24d');
   const rankNames=['RECRUIT','VETERAN','CHAMPION','LEGEND'];
@@ -3510,7 +3509,7 @@ function drawCodexRaw(c,G,t){
       'Verdana,sans-serif');
     if(k<3)txt(c,'›',rx+88,643,17,'#c9a24d','center','900',
       'Verdana,sans-serif');});
-  txt(c,`4 ABILITIES EACH · ${SPEC.terrains} TERRAINS`,990,643,12.5,
+  txt(c,`18 OF 24 CLASSES · 4 ABILITIES EACH`,990,643,12.5,
     '#cdbcf5','center','800','Verdana,sans-serif');
   specStrip(c);grain(c);
 }
