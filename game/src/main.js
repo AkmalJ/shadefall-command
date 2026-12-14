@@ -15,7 +15,8 @@ const G={seed:+(qs.get('seed')||7),scene:'title',gold:180,relics:[],squad:['knig
   ranks:[0,0,0,0,0],battleIdx:0,battlesWon:0,totalShadeKills:0,campaignWon:false,score:0,
   battle:null,selected:null,target:null,ability:null,plan:'',plan2:'',draft:[],nodes:campaignMap(7),
   muted:false,fxUnit:{},particles:[],floaters:[],shake:0,animating:false,log:[],
-  comp:qs.get('comp')||'arena',bg:qs.get('bg')||'horizon'};
+  comp:qs.get('comp')||'arena',bg:qs.get('bg')||'horizon',
+  tv:qs.get('tv')||'a'};
 window.__game=G;window.__audio=AudioSys;
 function startBattle(idx){
   G.battleIdx=idx;G.battle=newBattle(G.seed,idx,G.squad,G.relics);
@@ -44,15 +45,18 @@ function playEvents(ev){
     if(e.type==='heal')G.log.push(`R${G.battle.round}: ${e.unit.name} +${e.amt} HP`);
     if(G.log.length>6)G.log.splice(0,G.log.length-6);
     if(e.type==='hit'){G.fxUnit[e.unit.uid]={dx:10,dy:0,flash:6};
-      burst(x,y-46,e.shade?'#b79aff':'#ffb35c',e.shade?64:34,e.shade?4.8:3.2);
+      burst(x,y-46,e.shade?'#b79aff':'#ffb35c',e.shade?96:44,e.shade?5.6:3.6);
       slash(x,y-52,e.shade?'#d9c6ff':'#ffe6b0');if(e.shade)slash(x,y-44,'#b79aff');
-      ring(x,y-40,e.shade?'#b79aff':'#ffb35c',e.shade?84:52);
-      if(e.shade)ring(x,y-40,'#e2d4ff',56);
+      if(e.crit)slash(x,y-60,'#ffffff');
+      ring(x,y-40,e.shade?'#b79aff':'#ffb35c',e.shade?104:60);
+      if(e.shade){ring(x,y-40,'#e2d4ff',70);ring(x,y-40,'#ffd97a',44);}
       floater(x,y-104,(e.crit?'CRIT ':'')+'-'+e.amt,e.shade?'#cdbcf5':'#ffb35c',e.shade?32:24);
       if(e.shade){G.shake=10;AudioSys.sfx('shade');}else AudioSys.sfx('hit');}
-    if(e.type==='heal'){burst(x,y-40,'#8fe388',30,2.2);ring(x,y-36,'#8fe388',48);
+    if(e.type==='heal'){burst(x,y-40,'#8fe388',46,2.6);ring(x,y-36,'#8fe388',58);
+      ring(x,y-36,'#e2ffd8',38);
       floater(x,y-100,'+'+e.amt,'#8fe388');AudioSys.sfx('heal');}
-    if(e.type==='buff'){ring(x,y-36,'#8fd0ff',46);
+    if(e.type==='buff'){ring(x,y-36,'#8fd0ff',56);ring(x,y-36,'#ffd97a',38);
+      burst(x,y-46,'#8fd0ff',26,2.2);
       floater(x,y-100,'+2 DEF','#8fd0ff');AudioSys.sfx('block');}
     if(e.type==='dot'){burst(x,y-40,'#a8e063',20,2);
       floater(x,y-100,'☠ POISON+BURN','#a8e063');AudioSys.sfx('poison');}

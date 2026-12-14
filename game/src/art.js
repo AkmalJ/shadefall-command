@@ -680,6 +680,36 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   }
   c.restore();
   drawFace(); // face always last: clean in every portrait
+  // V18 painterly finish: one warm key light (upper right) modelled
+  // over the whole sprite — soft lit plane, cool shade plane, gold
+  // rim on the sun side, ambient occlusion at the feet. Reads as
+  // painted volume instead of flat stacked shapes.
+  c.save();
+  c.beginPath();c.ellipse(0,-46,40,54,0,0,7);c.clip();
+  const key=c.createRadialGradient(26,-84,6,6,-46,86);
+  key.addColorStop(0,'rgba(255,236,190,.34)');
+  key.addColorStop(.55,'rgba(255,236,190,0)');
+  key.addColorStop(1,'rgba(24,16,64,.34)');
+  c.fillStyle=key;c.fillRect(-44,-104,88,112);
+  const ao=c.createLinearGradient(0,-26,0,4);
+  ao.addColorStop(0,'rgba(10,8,30,0)');ao.addColorStop(1,'rgba(10,8,30,.38)');
+  c.fillStyle=ao;c.fillRect(-44,-26,88,32);
+  c.restore();
+  c.strokeStyle='rgba(255,224,160,.85)';c.lineWidth=2.6;c.lineCap='round';
+  c.beginPath();c.arc(1,-66,17.4,-1.15,.55);c.stroke();
+  c.beginPath();c.moveTo(24,-52);c.quadraticCurveTo(31,-34,27,-10);c.stroke();
+  c.strokeStyle='rgba(255,224,160,.5)';c.lineWidth=2;
+  c.beginPath();c.moveTo(30,-30);c.quadraticCurveTo(38,-24,40,-14);c.stroke();
+  // flowing scarf tail in side colour, wind toward the shade
+  const scG=c.createLinearGradient(-14,-52,-52,-20);
+  scG.addColorStop(0,u.side==='enemy'?'#e04a72':'#2ec8d8');
+  scG.addColorStop(1,u.side==='enemy'?'#7a1f3a':'#146a86');
+  c.beginPath();c.moveTo(-11,-52);
+  c.quadraticCurveTo(-34,-50,-50,-34);
+  c.quadraticCurveTo(-38,-32,-42,-22);
+  c.quadraticCurveTo(-28,-28,-13,-40);c.closePath();
+  c.fillStyle=scG;c.fill();
+  c.strokeStyle='rgba(255,217,122,.75)';c.lineWidth=1.6;c.stroke();
   if(hurt){c.globalAlpha=.45;c.fillStyle='#fff';
     c.beginPath();c.ellipse(0,-42,30,48,0,0,7);c.fill();c.globalAlpha=1;}
   c.restore();

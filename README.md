@@ -7,6 +7,11 @@
 **Strike from the moving shadow ×2 — 96 unit forms, 96 abilities, 96 foes,
 12 bosses, 24 battles, 96 relics, 16 terrains.**
 
+v18: key-art title screen chosen from four rendered candidates (floating-island
+arena, eclipse, rogue mid-strike in the shade band), painterly key-light finish
+on every unit, campaign world with dawn/gloom light, seam waterfalls and
+cobblestone war-road, premium zoned HUD, end ledger on the same floating isle.
+
 A turn-based tactics campaign fought under a sliding eclipse. Every round the
 shadow band moves across the rectangular tactics grid; any unit standing in
 shade deals double damage with 50% crit. Plan the shadow, read the exact
