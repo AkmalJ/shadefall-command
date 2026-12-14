@@ -870,13 +870,14 @@ function _drawTitleBase(c,G){
 }
 function turnOrder(c,G,t){
   const st=G.battle;
-  slabBar(c,716,54,548,42,'#4a38a8','#372a86');
-  txt(c,'TURN',737,68,10,'#ffd97a','center','900','Verdana,sans-serif');
-  txt(c,'ORDER',737,84,10,'#cdbcf5','center','900','Verdana,sans-serif');
-  c.fillStyle='rgba(255,217,122,.6)';c.fillRect(756,62,2,26);
+  const ox=BOARD==='iso'?462:716,oy=BOARD==='iso'?14:54;
+  slabBar(c,ox,oy,548,42,'#232c58','#1c2450');
+  txt(c,'TURN',ox+21,oy+14,10,'#ffd97a','center','900','Verdana,sans-serif');
+  txt(c,'ORDER',ox+21,oy+30,10,'#cdbcf5','center','900','Verdana,sans-serif');
+  c.fillStyle='rgba(255,217,122,.6)';c.fillRect(ox+40,oy+8,2,26);
   st.order.slice(0,10).forEach((uid,i)=>{
     const u=st.units.find(x=>x.uid===uid);if(!u)return;
-    const x=784+i*46,y=71,cur=currentUnit(st)&&currentUnit(st).uid===uid;
+    const x=ox+68+i*46,y=oy+21,cur=currentUnit(st)&&currentUnit(st).uid===uid;
     const shade=inShade(u.x,u.y,st.sunPhase);
     if(i>0){c.fillStyle='rgba(255,217,122,.55)';
       c.beginPath();c.moveTo(x-21,y-5);c.lineTo(x-16,y);c.lineTo(x-21,y+5);
@@ -1171,7 +1172,15 @@ function _diamondTileRaw(c,gx,gy,terrain,shade,highlight){
   let seed=(gx*73856093)^(gy*19349663)^(terrain.length*83492791);
   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   const ter=TERRAINS.find(z=>z.id===terrain)||TERRAINS[0];
-  const[base,bsat0,bl]=ter.col;const bsat=Math.round(bsat0*.68); // V37 meadow, not rainbow
+  // V38 one meadow palette (Akmal: v37 jelek, jauh dari TRADEBLADE):
+  // every terrain is a shade of the same grass, water the only blue,
+  // stone/path warm neutrals. No rainbow checkerboard.
+  const MEADOW={plain:[104,42,52],forest:[128,38,40],grove:[122,40,46],
+    hill:[92,40,54],thorn:[116,36,44],shrine:[84,38,56],spire:[96,34,50],
+    fort:[70,14,52],ruin:[42,26,54],bridge:[36,34,52],water:[198,52,52],
+    ice:[196,44,66],crystal:[168,34,52],ember:[30,36,44],lava:[24,42,40],
+    ash:[90,14,50]};
+  const[base,bsat,bl]=MEADOW[terrain]||[104,42,52];
   const N=[cx,top-TH/2],E=[cx+TW/2,top],S=[cx,top+TH/2],Wv=[cx-TW/2,top];
   const depth=lift+10;
   // cast shadow down-left on the ground plane
@@ -1180,8 +1189,9 @@ function _diamondTileRaw(c,gx,gy,terrain,shade,highlight){
   c.lineTo(E[0]-5,cy+8);c.lineTo(cx-5,cy-TH/2+14);c.closePath();c.fill();
   // SW face (lit) and SE face (shaded): one eclipse light upper-right
   const face=(a,b,l0,l1)=>{const g=c.createLinearGradient(a[0],a[1],a[0],a[1]+depth);
-    g.addColorStop(0,`hsl(${base} ${Math.round(bsat*.66)}% ${Math.max(12,bl-l0)}%)`);
-    g.addColorStop(1,`hsl(${base} ${Math.round(bsat*.55)}% ${Math.max(7,bl-l1)}%)`);
+    // earth sides, same soil under every tile (benchmark board slab)
+    g.addColorStop(0,l0<20?'#7a5636':'#5e4028');
+    g.addColorStop(1,l0<20?'#5e4028':'#42301e');
     c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);
     c.lineTo(b[0],b[1]+depth);c.lineTo(a[0],a[1]+depth);c.closePath();
     c.fillStyle=g;c.fill();
@@ -1201,7 +1211,7 @@ function _diamondTileRaw(c,gx,gy,terrain,shade,highlight){
     c.moveTo(N[0],N[1]+inset);c.lineTo(E[0]-inset*2,E[1]);
     c.lineTo(S[0],S[1]-inset);c.lineTo(Wv[0]+inset*2,Wv[1]);c.closePath();};
   dia();c.fillStyle=g;c.fill();
-  c.save();dia();c.clip();c.globalAlpha=.5;
+  c.save();dia();c.clip();c.globalAlpha=.16;
   tilePattern(c,cx-TW/2,top-TH/2,TW,TH,ter,rnd);c.globalAlpha=1;
   if(shade){c.fillStyle='rgba(109,40,217,.38)';
     c.fillRect(cx-TW/2,top-TH/2,TW,TH);
@@ -1224,8 +1234,8 @@ function _diamondTileRaw(c,gx,gy,terrain,shade,highlight){
     c.strokeStyle='rgba(255,246,220,.75)';c.lineWidth=1.1;c.stroke();
     txt(c,ter.code,cx+TW/2-17.5,top-1.5,10,'#fff3d0','center','900',
       'Verdana,sans-serif');}
-  // props on the raised top, base behind the unit anchor
-  c.save();c.translate(cx-26,top+4);c.scale(.48,.48);
+  // props on the raised top, small and behind the unit anchor
+  c.save();c.translate(cx-30,top+5);c.scale(.30,.30);
   c.beginPath();c.ellipse(-8,3,28,6.4,-.1,0,7);
   c.fillStyle='rgba(10,16,14,.38)';c.fill();
   if(terrain==='forest'||terrain==='grove'){
@@ -1968,7 +1978,8 @@ function drawScenery(c,t,bg){
   const key=BOARD+'|'+BG;
   if(_sceneryCache[key]){c.drawImage(_sceneryCache[key],0,0,W,H);return;}
   const[off,oc]=mkCanvas(W,H);
-  if(BG==='courtyard')_sceneryCourtyard(oc);
+  if(BOARD==='iso')_sceneryCleanIso(oc);
+  else if(BG==='courtyard')_sceneryCourtyard(oc);
   else if(BG==='meadow')_drawSceneryRaw(oc,t);
   else _sceneryHorizon(oc);
   _sceneryCache[key]=off;c.drawImage(off,0,0,W,H);}
@@ -2257,14 +2268,132 @@ function _drawSceneryRaw(c,t){
       c.strokeStyle='#4a90c8';c.lineWidth=1.6;c.stroke();}}
   c.restore();}
 const _boardCache={};
+// V38 clean iso stage (Akmal: v37 jelek, jauh dari TRADEBLADE):
+// night meadow, one moon, pine silhouettes at the edges only.
+// No windmill, no shrine, no rainbow mountains behind the board.
+function _sceneryCleanIso(c){
+  const sky=c.createLinearGradient(0,0,0,300);
+  sky.addColorStop(0,'#1c2450');sky.addColorStop(.6,'#3a3670');
+  sky.addColorStop(1,'#6a5a8e');
+  c.fillStyle=sky;c.fillRect(0,0,W,300);
+  for(let i=0;i<90;i++){const x=(i*173)%W,y=(i*97)%240;
+    c.globalAlpha=.3+.6*Math.abs(Math.sin(i*1.7));c.fillStyle='#ffe9b8';
+    c.beginPath();c.arc(x,y,i%6?1.4:2.2,0,7);c.fill();}
+  c.globalAlpha=1;
+  // crescent moon upper right, clear of the turn order
+  c.beginPath();c.arc(1218,150,26,0,7);c.fillStyle='#f7ead2';c.fill();
+  c.beginPath();c.arc(1206,142,23,0,7);c.fillStyle='#45407a';c.fill();
+  // far hill silhouette
+  c.beginPath();c.moveTo(0,268);
+  for(let x=0;x<=W;x+=64)c.lineTo(x,238-Math.abs(Math.sin(x*.006+2))*36);
+  c.lineTo(W,300);c.lineTo(0,300);c.closePath();
+  c.fillStyle='#2c3a5e';c.fill();
+  // meadow ground
+  const g=c.createLinearGradient(0,260,0,H);
+  g.addColorStop(0,'#3f7a4c');g.addColorStop(.5,'#2e633e');
+  g.addColorStop(1,'#1e4630');
+  c.fillStyle=g;c.fillRect(0,260,W,H-260);
+  for(let i=0;i<46;i++){const x=(i*197)%1280,y=280+((i*149)%400);
+    c.beginPath();c.ellipse(x,y,40+(i%4)*18,9+(i%3)*3,0,0,7);
+    c.fillStyle=i%2?'rgba(255,255,220,.06)':'rgba(8,32,18,.16)';c.fill();}
+  grassTufts(c,180,300,700);
+  // pines only in the side gaps, never behind the diamond
+  for(const[x,y,s]of[[36,330,.9],[74,420,1.15],[30,520,1.3],[92,600,1.1],
+      [1244,330,.9],[1206,430,1.15],[1250,530,1.3],[1188,610,1.1]])
+    pineTree(c,x,y,s,'#2c7a4c','#17452e');
+  for(const[x,y,s]of[[58,640,.9],[1222,650,.95]])rockMass(c,x,y,s);
+}
+// V38 slim battle HUD: cream unit card left, forecast right,
+// ability chips centre-bottom. No legend strip, no spec strip,
+// no objective bar, no plan panel — benchmark ramping.
+function slimBattleHud(c,G,t){
+  const st=G.battle,sel=G.selected,target=G.target;
+  const cream='#f7ead2',ink='#2a2118',gold='#c9a24d';
+  const card=(x,y,w,h)=>{rr(c,x+3,y+5,w,h,14);
+    c.fillStyle='rgba(6,8,20,.55)';c.fill();
+    rr(c,x,y,w,h,14);c.fillStyle=cream;c.fill();
+    c.strokeStyle=gold;c.lineWidth=2.4;c.stroke();};
+  // top-left: title + round + twist, one quiet block
+  panel(c,16,14,430,76,'#1c2450','#c9a24d');
+  displayText(c,'SHADEFALL',36,40,27,'left');
+  txt(c,`BATTLE ${G.battleIdx+1}/${SPEC.battles} · ROUND ${st.round} · YOUR TURN`,
+    36,68,14,'#ffe6b0','left','900','Verdana,sans-serif');
+  // twist pill under the title block, shade band explained in 1 line
+  rr(c,16,98,430,34,17);c.fillStyle='rgba(76,29,149,.92)';c.fill();
+  c.strokeStyle='#d8b4fe';c.lineWidth=1.8;c.stroke();
+  txt(c,'◆ IN SHADE: DMG ×2 · CRIT 50% · SHADE SLIDES NEXT ROUND',
+    231,115,13.5,'#f3e9ff','center','900','Verdana,sans-serif');
+  // left unit card
+  card(16,552,292,152);
+  if(sel){
+    const cls=CLASSES.find(z=>z.id===sel.cls);
+    c.save();rr(c,28,564,84,84,12);c.clip();
+    c.fillStyle=`hsl(${cls?cls.hue:260} 45% 78%)`;c.fillRect(28,564,84,84);
+    drawUnit(c,sel,70,646,.62,t,{});c.restore();
+    rr(c,28,564,84,84,12);c.strokeStyle=gold;c.lineWidth=2;c.stroke();
+    fitTxt(c,sel.name.toUpperCase(),206,578,176,21,ink);
+    txt(c,`${cls?cls.name:''} · ${RANKS[sel.rank]}`.toUpperCase(),
+      206,600,12,'#7a6a4a','center','900','Verdana,sans-serif');
+    txt(c,`HP ${sel.hp}/${sel.maxHp}`,206,626,19,'#b03a3a','center','900','Verdana,sans-serif');
+    txt(c,`ATK ${sel.atk} · DEF ${sel.def} · MOV ${sel.move} · RNG ${sel.range}`,
+      160,668,14.5,ink,'center','900','Verdana,sans-serif');
+    txt(c,inShade(sel.x,sel.y,st.sunPhase)?'◆ IN SHADE — STRIKE ×2'
+      :terrainAt(st,sel.x,sel.y).name.toUpperCase(),
+      160,690,13,inShade(sel.x,sel.y,st.sunPhase)?'#7a2cbe':'#7a6a4a',
+      'center','900','Verdana,sans-serif');
+  }
+  // centre ability chips, slim
+  if(sel){
+    const abs=ABILITIES.filter(a=>a.cls===sel.cls);
+    const cls=CLASSES.find(z=>z.id===sel.cls);
+    const shadeOn=inShade(sel.x,sel.y,st.sunPhase);
+    abs.forEach((ab,i)=>{
+      const x=324+i*156,y=596,w=144,h=108;
+      const active=G.ability&&G.ability.id===ab.id;
+      card(x,y,w,h);
+      if(active){rr(c,x,y,w,h,14);c.strokeStyle='#7a2cbe';
+        c.lineWidth=4;c.stroke();}
+      abilityIcon(c,x+w/2,y+30,22,ab.kind,cls?cls.hue:260);
+      c.beginPath();c.arc(x+20,y+20,12,0,7);c.fillStyle='#ffb35c';c.fill();
+      c.strokeStyle='#8a5a18';c.lineWidth=2;c.stroke();
+      txt(c,String(ab.cost),x+20,y+20,13,'#241a08','center','900','Verdana,sans-serif');
+      txt(c,String(i+1),x+w-16,y+20,13,'#7a6a4a','center','900','Verdana,sans-serif');
+      fitTxt(c,ab.name.toUpperCase(),x+w/2,y+66,w-14,15,ink);
+      txt(c,ab.kind==='heal'?`HEAL ${ab.power+6}`:ab.kind==='buff'?'+2 DEF'
+        :`${ab.power} PWR${shadeOn&&['dmg','aoe','dot'].includes(ab.kind)?` ◆×2`:''}`,
+        x+w/2,y+90,17,shadeOn?'#7a2cbe':'#b03a3a','center','900','Verdana,sans-serif');
+    });
+  }
+  // right forecast card + END TURN
+  card(964,552,300,152);
+  txt(c,'FORECAST',1114,574,15,'#7a6a4a','center','900','Verdana,sans-serif');
+  if(sel&&target&&G.ability){
+    const f=forecast(st,sel,target,G.ability);
+    fitTxt(c,`${sel.name} → ${target.name}`,1114,598,272,16,ink);
+    fitTxt(c,`${f.dmg} DMG${f.kill?' → FALLS ☠':` → HP ${Math.max(0,target.hp-f.dmg)}`}`,
+      1114,630,272,32,f.shade?'#7a2cbe':'#b03a3a');
+    fitTxt(c,`${G.ability.power} PWR +${sel.atk} ATK −${target.def} DEF${f.shade?' · ×2 SHADE':''} = ${f.dmg}`,
+      1114,654,272,14,'#5a4a34');
+    txt(c,`CRIT ${f.crit}%${target.intent?` · INTENT ▲${target.intent.dmg}`:''}`,
+      1114,674,13.5,'#b03a3a','center','900','Verdana,sans-serif');
+  }else txt(c,'Select a unit, then a foe',1114,630,15,'#7a6a4a',
+    'center','800','Verdana,sans-serif');
+  rr(c,1096,14,168,48,14);c.fillStyle='#c25e2c';c.fill();
+  c.strokeStyle='#ffd97a';c.lineWidth=2.4;c.stroke();
+  txt(c,'END TURN ▸',1180,38,19,'#fff3d0','center','900','Verdana,sans-serif');
+  txt(c,`${SPEC.forms} FORMS · ${SPEC.abilities} ABILITIES · ${SPEC.foes} FOES · ${SPEC.bosses} BOSSES · ${SPEC.battles} BATTLES · ${SPEC.relics} RELICS`,
+    640,712,12.5,'rgba(247,234,210,.85)','center','800','Verdana,sans-serif');
+}
 export function drawBattle(c,G,t){
   setComp(G.comp||'iso');
-  backdrop(c,t,true);
   const st=G.battle;
-  topbar(c,G,`BATTLE ${G.battleIdx+1}/${SPEC.battles} · ${ACTS[Math.floor(G.battleIdx/8)].name}`);
-  twistBanner(c,16,54,688,
-    `ROUND ${st.round} · STRIKE FROM THE SHADOW — DMG ×2 · CRIT 50%`,18);
-  turnOrder(c,G,t);
+  if(BOARD!=='iso'){
+    backdrop(c,t,true);
+    topbar(c,G,`BATTLE ${G.battleIdx+1}/${SPEC.battles} · ${ACTS[Math.floor(G.battleIdx/8)].name}`);
+    twistBanner(c,16,54,688,
+      `ROUND ${st.round} · STRIKE FROM THE SHADOW — DMG ×2 · CRIT 50%`,18);
+  }
+  if(BOARD!=='iso')turnOrder(c,G,t);
   // V16 objective strip + eclipse dial + shadow forecast (benchmark:
   // objective strip, sun dial, next-round shadow warning). Zone
   // x300-980 y100-124, clear of corner towers (x140/1140) and board.
@@ -2377,11 +2506,11 @@ export function drawBattle(c,G,t){
       c.lineTo(px+3,py-37);c.closePath();c.fill();}}
   c.beginPath();bc.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));
   c.closePath();
-  c.strokeStyle='rgba(24,18,54,.85)';c.lineWidth=9;c.stroke();
-  c.strokeStyle='#ffd97a';c.lineWidth=3;c.stroke();
+  c.strokeStyle='rgba(24,18,54,.85)';c.lineWidth=BOARD==='iso'?5:9;c.stroke();
+  c.strokeStyle='#ffd97a';c.lineWidth=BOARD==='iso'?2:3;c.stroke();
   c.strokeStyle='rgba(255,246,220,.85)';c.lineWidth=1.2;c.stroke();
-  // boundary torches at the four corners of the field
-  for(const[px,py]of bc){
+  // boundary torches at the four corners of the field (not iso: clean)
+  for(const[px,py]of BOARD==='iso'?[]:bc){
     c.fillStyle='#3a2a18';c.fillRect(px-2,py-16,5,18);
     const fl=1+.18*Math.sin(t*7+px);
     const fg=c.createRadialGradient(px,py-24,1,px,py-24,17*fl);
@@ -2549,7 +2678,7 @@ export function drawBattle(c,G,t){
   // flickering live, birds crossing the side sky. Deterministic in t,
   // clipped to the arena, drawn under the units so nothing covers a
   // sprite, HP bar or intent chip.
-  if(square||BOARD==='iso'){
+  if(square){
     c.save();c.beginPath();c.rect(128,118,1024,436);c.clip();
     for(let i=0;i<30;i++){
       const speed=14+(i%5)*7;
@@ -2594,7 +2723,7 @@ export function drawBattle(c,G,t){
     // bottom line on every terrain). Elevation still raises the
     // whole slab+unit together, deliberately. HP/intent offsets are
     // fixed from the anchor: HP bar 80px above feet (92 boss).
-    const us=BOARD==='iso'?(u.boss?.92:.80):square?(u.boss?.85:.73):(u.boss?.98:.82)*(TW/92);
+    const us=BOARD==='iso'?(u.boss?.76:.64):square?(u.boss?.85:.73):(u.boss?.98:.82)*(TW/92);
     const ulift=liftOf(st.terrain[u.y][u.x]);
     const anchorY=cy+(BOARD==='iso'?3-ulift:square?4-ulift:6);
     if(isSel||isTgt){const pr=30+3*Math.sin(t*4);
@@ -2602,8 +2731,8 @@ export function drawBattle(c,G,t){
       c.strokeStyle=isSel?'#ffd97a':'#ff5c7a';c.lineWidth=3.4;c.stroke();}
     drawUnit(c,u,cx+(fx?fx.dx:0),anchorY+(fx?fx.dy:0),us,t,
       {shade:inShade(u.x,u.y,st.sunPhase),flash:fx&&fx.flash>0});
-    const hpY=anchorY-(BOARD==='iso'?(u.boss?96:84):square?(u.boss?92:80):(u.boss?100:88));
-    hpBar(c,cx,hpY,54,u.hp,u.maxHp,u.side);
+    const hpY=anchorY-(BOARD==='iso'?(u.boss?76:64):square?(u.boss?92:80):(u.boss?100:88));
+    hpBar(c,cx,hpY,BOARD==='iso'?44:54,u.hp,u.maxHp,u.side);
     if(u.side==='enemy'&&u.intent){
       // intent chip beside the HP bar: exact incoming damage, readable
       // at a glance, never climbs into the banner
@@ -2620,10 +2749,8 @@ export function drawBattle(c,G,t){
         isSel?'#ffd97a':'#ff9a8a');
       txt(c,label,px2,hpY-19.5,12.5,isSel?'#ffe9ad':'#ffd3da','center',
         '900','Verdana,sans-serif');}}
-  drawObjective();
-  terrainLegend(c,G);
-  bottomStrip(c,G,t);
-  specStrip(c);
+  if(BOARD==='iso'){turnOrder(c,G,t);slimBattleHud(c,G,t);}
+  else{drawObjective();terrainLegend(c,G);bottomStrip(c,G,t);specStrip(c);}
 }
 // Campaign world map: three living biomes, a dimensional war-road,
 // landmarks, massed labelled nodes. Zones: title 54-96 · world

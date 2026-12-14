@@ -357,8 +357,8 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   // but light 96%/74% pastel + stacked white washes (lit plane .34,
   // key .34, specular .30) read as milky glass over the background.
   // Deepen every plane, keep saturation vivid (V29), cut the washes.
-  const hue=u.hue, dark=`hsl(${hue} 80% 27%)`, mid=`hsl(${hue} 88% 45%)`,
-    light=`hsl(${hue} 92% 59%)`, skin='#e9ac76';
+  const hue=u.hue, dark=`hsl(${hue} 52% 26%)`, mid=`hsl(${hue} 58% 42%)`,
+    light=`hsl(${hue} 62% 56%)`, skin='#e9ac76';
   // V10: body shape differs by class family — robe casters flare to a
   // folded skirt, bulky frames are wide, slim frames narrow-waisted.
   // No two neighbours read as the same template recoloured.
