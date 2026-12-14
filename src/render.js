@@ -1605,7 +1605,25 @@ export function drawBattle(c,G,t){
       c.fillStyle='#a855f7';
       c.fillRect(cx-cw/2+2,cy-ch/2-lf+2,cw-4,ch-4);
       c.globalAlpha=.95;c.strokeStyle='#e9d5ff';c.lineWidth=2.4;
-      c.strokeRect(cx-cw/2+2,cy-ch/2-lf+2,cw-4,ch-4);}}
+      c.strokeRect(cx-cw/2+2,cy-ch/2-lf+2,cw-4,ch-4);}
+    // V15: the band's two diagonal edges drawn as glowing guide lines
+    // across the whole field, so the moving shadow reads as ONE
+    // diagonal band in a still (v14: purple cells, band not obvious).
+    // Lines sit on cell boundaries (shade centres x+y in sp-1..sp+1,
+    // cell extent +-1, so edges at sp-2 / sp+2), never slicing a
+    // cell, and stay under the units.
+    for(const k of[sp-2,sp+2]){
+      const a=[Math.max(-.5,k-(GH-.5)),0],b=[0,Math.max(-.5,k-(GW-.5))];
+      a[1]=k-a[0];b[0]=k-b[1];
+      if(a[1]<-.5||a[1]>GH-.5||b[0]<-.5||b[0]>GW-.5)continue;
+      const pa=gp(a[0],a[1]),pb=gp(b[0],b[1]);
+      c.globalAlpha=.34+.12*Math.sin(t*2.6);
+      c.strokeStyle='#a855f7';c.lineWidth=9;c.lineCap='round';
+      c.beginPath();c.moveTo(pa[0],pa[1]);c.lineTo(pb[0],pb[1]);c.stroke();
+      c.globalAlpha=.95;c.strokeStyle='#f3e9ff';c.lineWidth=2.6;
+      c.setLineDash([11,8]);
+      c.beginPath();c.moveTo(pa[0],pa[1]);c.lineTo(pb[0],pb[1]);c.stroke();
+      c.setLineDash([]);}}
   // sparkles on shade cells only
   for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){
     if(!inShade(gx,gy,sp))continue;
@@ -1667,7 +1685,7 @@ export function drawBattle(c,G,t){
     // bottom line on every terrain). Elevation still raises the
     // whole slab+unit together, deliberately. HP/intent offsets are
     // fixed from the anchor: HP bar 80px above feet (92 boss).
-    const us=square?(u.boss?.80:.68):(u.boss?.98:.82)*(TW/92);
+    const us=square?(u.boss?.86:.73):(u.boss?.98:.82)*(TW/92);
     const ulift=square?(TER_LIFT[st.terrain[u.y][u.x]]??3):0;
     const anchorY=cy+(square?4-ulift:6);
     if(isSel||isTgt){const pr=30+3*Math.sin(t*4);
@@ -2090,17 +2108,28 @@ function drawMapRaw(c,G,t){
     txt(c,b.name,cx,131,14,b.nc,'center','900','Verdana,sans-serif');});
   // ---- the war-road: shadow, stone bed, lit centre line ----
   const pts=G.nodes.map(nodeXY);
+  // V15: road curves through the nodes (quadratic via midpoints)
+  // instead of hard zigzag segments — a war-road worn into the land,
+  // not a ruler line. Nodes still sit exactly on the road.
+  const roadPath=(list,dy=0)=>{c.beginPath();
+    if(list.length<3){list.forEach(([x,y],i)=>
+      i?c.lineTo(x,y+dy):c.moveTo(x,y+dy));return;}
+    c.moveTo(list[0][0],list[0][1]+dy);
+    for(let i=1;i<list.length-1;i++){
+      const[x,y]=list[i],[nx,ny]=list[i+1];
+      c.quadraticCurveTo(x,y+dy,(x+nx)/2,(y+ny)/2+dy);}
+    const last=list[list.length-1];c.lineTo(last[0],last[1]+dy);};
   const road=(wd,col,dy=0,dash=null)=>{c.strokeStyle=col;c.lineWidth=wd;
-    c.setLineDash(dash||[]);c.beginPath();
-    pts.forEach(([x,y],i)=>i?c.lineTo(x,y+dy):c.moveTo(x,y+dy));c.stroke();
+    c.lineCap='round';c.lineJoin='round';
+    c.setLineDash(dash||[]);roadPath(pts,dy);c.stroke();
     c.setLineDash([]);};
   road(17,'rgba(20,14,44,.5)',6);
   road(15,'#8a6a4a');road(11,'#c8a878');
   road(3,'rgba(255,246,220,.95)',0,[2,13]);
   // travelled stretch glows gold
-  c.strokeStyle='rgba(255,205,90,.95)';c.lineWidth=5;c.beginPath();
-  pts.slice(0,G.battlesWon+1).forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
-  c.stroke();
+  c.strokeStyle='rgba(255,205,90,.95)';c.lineWidth=5;
+  c.lineCap='round';c.lineJoin='round';
+  roadPath(pts.slice(0,G.battlesWon+1));c.stroke();
   // road torches between nodes + war flags over boss gates
   for(let i=0;i<pts.length-1;i++){
     const[x1,y1]=pts[i],[x2,y2]=pts[i+1];
@@ -2267,7 +2296,7 @@ function drawCodexRaw(c,G,t){
     c.beginPath();c.ellipse(px+pw/2,py+ph-9,30,6.4,0,0,7);
     c.strokeStyle='rgba(216,180,254,.85)';c.lineWidth=1.7;c.stroke();
     drawUnit(c,{uid:i+1,side:'player',hue:cls.hue,sil:cls.sil},
-      px+pw/2,py+ph-8,.58,t,{shade:i%3===0});
+      px+pw/2,py+ph-8,.64,t,{shade:i%3===0});
     c.restore();
     rr(c,px,py,pw,ph,8);c.strokeStyle='#ffd97a';c.lineWidth=1.8;c.stroke();
     // name, school + synergy, stats with mini bars, ability medallions

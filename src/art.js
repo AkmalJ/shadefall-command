@@ -36,9 +36,9 @@ function _panelRaw(c,x,y,w,h,fill='#2a3568',trim='#ffd97a'){
   c.save();rr(c,x,y,w,h,10);c.clip();
   let seed=(x*73856093)^(y*19349663)^(w*83492791);
   const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-  for(let i=0;i<Math.min(240,w*h/420);i++){
+  for(let i=0;i<Math.min(130,w*h/950);i++){
     const tx=x+rnd()*w,ty=y+rnd()*h;
-    c.fillStyle=rnd()<.5?'rgba(255,244,214,.07)':'rgba(6,6,24,.13)';
+    c.fillStyle=rnd()<.5?'rgba(255,244,214,.05)':'rgba(6,6,24,.09)';
     c.beginPath();c.ellipse(tx,ty,2+rnd()*7,1+rnd()*2.4,rnd()*.8-.4,0,7);c.fill();}
   c.strokeStyle='rgba(255,244,214,.05)';c.lineWidth=1;
   for(let i=0;i<w/46;i++){c.beginPath();c.moveTo(x+8+i*46,y+4);
@@ -128,6 +128,10 @@ function _backdropDraw(c,t=0,dark=false){
 }
 let _grain=null;
 export function grain(c){
+  // V15: film grain OFF. Akmal v13/v14 field agak burik — the noise
+  // layer read as blur at screenshot scale and bloated JPEG encodes,
+  // forcing lower quality. Clean vector edges encode sharper.
+  return;
   if(_grain){c.drawImage(_grain,0,0,W,H);return;}
   const[off,oc]=mkCanvas(W,H);oc.globalAlpha=.05;
   for(let i=0;i<260;i++){oc.fillStyle=i%2?'#fff':'#000';oc.fillRect((i*389)%W,(i*613)%H,2,2);}
@@ -372,6 +376,19 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.strokeStyle='#8a6a24';c.lineWidth=2;c.stroke();
   c.beginPath();c.arc(-3.4,-43.4,6.6,0,7);c.fillStyle=dark;c.fill();
   c.beginPath();c.arc(3,-44,2,0,7);c.fillStyle='#fff3d0';c.fill();
+  // V15 tabard: centre cloth stripe in side colour with gold edge,
+  // hanging from the emblem to the belt — breaks the flat torso
+  const tabG=c.createLinearGradient(-7,0,7,0);
+  tabG.addColorStop(0,u.side==='enemy'?'#8e2444':'#146a86');
+  tabG.addColorStop(.5,u.side==='enemy'?'#c23b5e':'#1e9ab8');
+  tabG.addColorStop(1,u.side==='enemy'?'#6e1a34':'#0f4a66');
+  c.beginPath();c.moveTo(-7,-34);c.lineTo(7,-34);c.lineTo(5.4,-17);
+  c.lineTo(0,-13.4);c.lineTo(-5.4,-17);c.closePath();
+  c.fillStyle=tabG;c.fill();
+  c.strokeStyle='rgba(255,217,122,.8)';c.lineWidth=1.5;c.stroke();
+  c.beginPath();c.arc(0,-27,3.4,0,7);c.fillStyle='#ffd97a';c.fill();
+  c.beginPath();c.arc(-1.4,-28.2,2.8,0,7);
+  c.fillStyle=u.side==='enemy'?'#8e2444':'#146a86';c.fill();
   // arms
   c.strokeStyle=mid;c.lineWidth=11;c.lineCap='round';
   c.beginPath();c.moveTo(-18,-46);c.lineTo(-30,-26);c.stroke();
@@ -436,6 +453,13 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.beginPath();c.moveTo(.8,-65);c.quadraticCurveTo(2.4,-61.6,.4,-60.6);c.stroke();
   c.strokeStyle='#7a4630';c.lineWidth=1.9;
   c.beginPath();c.moveTo(-3.6,-57.6);c.quadraticCurveTo(0,-56.2,3.8,-57.8);c.stroke();
+  // hair fringe arc over the forehead (face stays clean below it)
+  c.fillStyle=`hsl(${(hue+40)%360} 55% 26%)`;
+  c.beginPath();c.arc(0,-68.5,15.2,Math.PI*1.08,Math.PI*1.92);
+  c.quadraticCurveTo(6,-76.5,0,-75.4);
+  c.quadraticCurveTo(-7,-76.8,-14.6,-71.5);c.closePath();c.fill();
+  c.fillStyle='rgba(255,240,200,.35)';
+  c.beginPath();c.ellipse(-5,-79.5,7,2.6,-.35,0,7);c.fill();
   c.fillStyle=`hsl(${(hue+40)%360} 55% 26%)`;
   for(const hx of[-13.5,13.5]){c.beginPath();
     c.moveTo(hx,-74);c.quadraticCurveTo(hx+(hx<0?-3:3),-62,hx,-54);
