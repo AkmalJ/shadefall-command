@@ -818,7 +818,7 @@ function turnOrder(c,G,t){
     txt(c,String(u.spd),x+12,y+12.5,9,'#ffe6b0','center','900',
       'Verdana,sans-serif');
     // V16 name/class label under each turn-order portrait
-    fitTxt(c,(u.name||'').toUpperCase().split(' ').slice(-1)[0].slice(0,6),x,91,44,8.5,
+    fitTxt(c,(u.name||'').toUpperCase().split(' ').slice(-1)[0].slice(0,6),x,91,44,9.5,
       cur?'#ffd97a':'#e6dcff');});
 }
 function leftRail(c,G){
@@ -918,18 +918,17 @@ function abilityBar(c,G,t){
 function terrainLegend(c,G){
   const st=G.battle;
   const present=TERRAINS.filter(z=>st.terrain.flat().includes(z.id));
-  panel(c,16,554,1248,24,'#1c2248');
+  panel(c,16,552,1248,28,'#1c2248');
   const cw=Math.floor(1240/present.length);
   present.forEach((z,i)=>{
     const x=20+i*cw;
     c.fillStyle=`hsl(${z.col[0]} ${z.col[1]}% ${z.col[2]}%)`;
-    rr(c,x,559,20,14,3);c.fill();
+    rr(c,x,558,22,16,3);c.fill();
     c.strokeStyle='rgba(255,246,220,.8)';c.lineWidth=1.1;c.stroke();
-    // crowded boards (8+ terrains present) drop the long name so
-    // code + effect never clips at the strip edge
-    fitTxt(c,present.length>7?`${z.code} ${z.label}`
-      :`${z.code} ${z.name.toUpperCase()} ${z.label}`,
-      x+24+(cw-28)/2,566,cw-30,11,'#f3e9d2');});
+    // V34: code + effect only, bigger — full names were unreadable
+    // at feed width; the code chip on each tile matches this strip.
+    fitTxt(c,`${z.code} ${z.label}`,
+      x+26+(cw-30)/2,566,cw-32,13,'#f3e9d2');});
 }
 // Bottom strip zones: forecast 16-316 · abilities 332-964 · plan 980-1264,
 // all y582-684, 16px clean gaps, legend strip above at y554-578.
@@ -937,26 +936,22 @@ function bottomStrip(c,G,t){
   const st=G.battle,sel=G.selected,target=G.target;
   panel(c,16,582,300,102,'#2a3568');
   if(sel){
-    fitTxt(c,`FORECAST · ${sel.name.toUpperCase()}`,166,598,276,16,'#ffd97a');
+    fitTxt(c,`FORECAST · ${sel.name.toUpperCase()}`,166,599,276,17,'#ffd97a');
     const selTer=terrainAt(st,sel.x,sel.y);
-    fitTxt(c,`HP ${sel.hp}/${sel.maxHp} · ATK ${sel.atk} DEF ${sel.def} SPD ${sel.spd} MOV ${sel.move} RNG ${sel.range} · ${selTer.code}`,
-      122,616,196,12,'#e2e8ff');
+    fitTxt(c,`HP ${sel.hp}/${sel.maxHp} · ATK ${sel.atk} · DEF ${sel.def} · MOV ${sel.move} · RNG ${sel.range}`,
+      166,617,282,13,'#e2e8ff');
   }
   if(sel&&target&&G.ability){
     const f=forecast(st,sel,target,G.ability);
-    fitTxt(c,`${f.dmg} DMG · ${target.name} HP ${target.hp} → ${Math.max(0,target.hp-f.dmg)}${f.kill?' ☠':''}`,
-      166,638,282,25,f.shade?'#e2d4ff':'#ffb35c');
-    if(f.kill){panel(c,242,606,66,17,'#a3162e','#ff9a8a');
-      txt(c,'LETHAL',275,614.5,10.5,'#ffffff','center','900','Verdana,sans-serif');}
-    // V16 exact breakdown, benchmark-style: every term named
-    const selCls=CLASSES.find(z=>z.id===sel.cls);
-    const comboN=selCls?st.units.filter(u=>u.alive&&u.side==='player'
-      &&(CLASSES.find(z=>z.id===u.cls)||{}).school===selCls.school).length:0;
-    fitTxt(c,`${G.ability.power} PWR +${sel.atk} ATK −${target.def} DEF −${f.cover} COVER +${f.high} HIGH${f.shade?' · ×2 SHADE':''}${comboN>=2?` · COMBO ${selCls.school}×${comboN}`:''} = ${f.dmg}`,
-      166,657,282,12.5,'#e2e8ff');
-    fitTxt(c,`CRIT ${f.crit}% · COUNTER ${f.counter}${target.intent
-      ?` · INTENT ${target.intent.ability} → ${target.intent.targetName} ▲${target.intent.dmg}`:''}`,
-      166,675,282,12,'#ffb8a8');
+    // V34 one big headline line, readable at 640px feed width:
+    // DMG + outcome first, exact terms short below it.
+    fitTxt(c,`${f.dmg} DMG${f.kill?' → FALLS ☠':` → HP ${Math.max(0,target.hp-f.dmg)}`}`,
+      166,643,282,31,f.shade?'#e2d4ff':'#ffb35c');
+    fitTxt(c,`${G.ability.power} PWR +${sel.atk} ATK −${target.def} DEF${f.cover?` −${f.cover} COVER`:''}${f.high?` +${f.high} HIGH`:''}${f.shade?' · ×2 SHADE':''} = ${f.dmg}`,
+      166,663,282,14.5,'#e2e8ff');
+    fitTxt(c,`CRIT ${f.crit}%${target.intent
+      ?` · INTENT ${target.intent.ability} ▲${target.intent.dmg}`:''}`,
+      166,679,282,13.5,'#ffb8a8');
   }else txt(c,'Select a unit, then a foe',166,640,14,'#aab6d8','center','700','Verdana,sans-serif');
   panel(c,332,582,632,102,'#232c58');
   if(sel){
@@ -973,23 +968,20 @@ function bottomStrip(c,G,t){
       c.strokeStyle='#8a5a18';c.lineWidth=2;c.stroke();
       txt(c,String(ab.cost),x+20,y+20,13,'#241a08','center','900','Verdana,sans-serif');
       txt(c,String(i+1),x+w-15,y+20,12,'#cdd6f4','center','800','Verdana,sans-serif');
-      fitTxt(c,ab.name.toUpperCase(),x+w/2,y+53,w-12,14,'#ffd97a');
+      fitTxt(c,ab.name.toUpperCase(),x+w/2,y+53,w-12,15,'#ffd97a');
       txt(c,ab.kind==='heal'?`HEAL ${ab.power+6}`:ab.kind==='buff'?'+2 DEF':`${ab.power} PWR`,
-        x+w/2,y+69,16,'#ffffff','center','900');
+        x+w/2,y+68,18,'#ffffff','center','900');
       txt(c,shadeOn&&['dmg','aoe','dot'].includes(ab.kind)
         ?`◆ ×2 → ${ab.power*2} PWR`
-        :ab.kind.toUpperCase()+(ab.kind==='aoe'?' · SPLASH':ab.kind==='dot'?' · BURN+POISON':ab.kind==='debuff'?' · SLOW':''),
-        x+w/2,y+81,10,shadeOn?'#e2d4ff':'#cdd6f4','center','800','Verdana,sans-serif');});
+        :ab.kind.toUpperCase()+(ab.kind==='aoe'?' · SPLASH':ab.kind==='dot'?' · BURN':ab.kind==='debuff'?' · SLOW':''),
+        x+w/2,y+80,11,shadeOn?'#e2d4ff':'#cdd6f4','center','800','Verdana,sans-serif');});
   }
   panel(c,980,582,284,102,'#2a3568');
-  txt(c,'PLAN THIS TURN',1122,597,14,'#ffd97a','center','900','Verdana,sans-serif');
-  fitTxt(c,G.plan||'Move into shade, strike ×2,',1122,616,260,14,'#ffffff');
-  fitTxt(c,G.plan2||'end turn before the shadow slides.',1122,634,260,14,'#e2d4ff');
-  const foes=st.units.filter(u=>u.alive&&u.side==='enemy');
-  // V16 battle log line (latest event) above the force tally
-  const lastLog=(G.log&&G.log.length)?G.log[G.log.length-1]
-    :`R${st.round}: shade band holds — strike ×2`;
-  fitTxt(c,'LOG · '+lastLog,1122,646,268,10.5,'#a8e6b8');
+  txt(c,'PLAN THIS TURN',1122,598,15,'#ffd97a','center','900','Verdana,sans-serif');
+  fitTxt(c,G.plan||'Move into shade, strike ×2,',1122,620,260,16,'#ffffff');
+  fitTxt(c,G.plan2||'end turn before the shadow slides.',1122,641,260,16,'#e2d4ff');
+  // V34: log line dropped — it crowded the END TURN button and was
+  // unreadable at feed width; plan + forecast carry the frame.
   panel(c,1012,654,220,26,'#8a3a1c','#ffb35c');
   txt(c,'END TURN  [SPACE]',1122,667,15,'#ffe6b0','center','900','Verdana,sans-serif');
 }
@@ -2207,8 +2199,8 @@ export function drawBattle(c,G,t){
     c.fillStyle='#ffd97a';c.fill();
     c.beginPath();c.arc(328+Math.cos(ang)*17,122-Math.sin(ang)*17,4,0,7);
     c.fillStyle='#2a2060';c.fill();
-    fitTxt(c,`OBJECTIVE: DEFEAT ALL FOES · ${foes} LEFT · NEXT ROUND SHADE SLIDES → ${gain} GAIN SHADE · ${lose} LOSE IT — PLAN POSITION`,
-      664,112,600,12.5,'#ffe6b0');
+    fitTxt(c,`DEFEAT ALL FOES · ${foes} LEFT · SHADE SLIDES NEXT → +${gain} GAIN · −${lose} LOSE`,
+      664,112,600,15,'#ffe6b0');
   };
   const sel=G.selected;
   const moves=sel&&sel.side==='player'?moveRange(st,sel):new Map();
@@ -3490,8 +3482,8 @@ function drawCodexRaw(c,G,t){
     const abAll=ABILITIES.filter(a=>a.cls===cls.id);
     const pwr=Math.round(cls.hp+cls.atk*4+cls.def*5+cls.spd*2+
       cls.move*3+cls.range*4+abAll.reduce((s,a)=>s+a.power,0));
-    fitTxt(c,cls.name.toUpperCase(),tx+tw2/2,y+16,tw2,13.5,'#ffd97a');
-    txt(c,`◆ ${cls.school} · PWR ${pwr}`,tx+tw2/2,y+32,10.5,'#cdbcf5',
+    fitTxt(c,cls.name.toUpperCase(),tx+tw2/2,y+16,tw2,14.5,'#ffd97a');
+    txt(c,`◆ ${cls.school} · PWR ${pwr}`,tx+tw2/2,y+33,11.5,'#cdbcf5',
       'center','800','Verdana,sans-serif');
     const stats=[['HP',cls.hp,40],['ATK',cls.atk,20],['DEF',cls.def,10],
       ['SPD',cls.spd,14],['MOV',cls.move,7],['RNG',cls.range,5]];
@@ -3502,14 +3494,11 @@ function drawCodexRaw(c,G,t){
       rr(c,sx+2,sy+6,25,3.6,1.8);c.fillStyle='rgba(255,255,255,.16)';c.fill();
       rr(c,sx+2,sy+6,25*Math.min(1,v/mx),3.6,1.8);
       c.fillStyle=`hsl(${cls.hue} 90% 64%)`;c.fill();});
-    // V32: medallions carry real ability power, centred as one clean
-    // row of four. The ×2 shade-hit tag that crowded the right edge
-    // in v31 is gone (Akmal: ganggu, lebih rapih yang ga ada ×2) —
-    // shade ×2 already reads on battle, map and recruit frames.
+    // V34: medallion icons only, bigger — the tiny power numbers
+    // under them were unreadable at feed size (Akmal: perlu ga?
+    // nggak). Depth reads from the tabs + PWR; icons carry kind.
     abAll.forEach((a,j)=>{const ax=tx+12+j*24;
-      abilityIcon(c,ax,y+85,9.5,a.kind,cls.hue);
-      txt(c,`${a.power}`,ax,y+99,9,'#ffe6b0','center','900',
-        'Verdana,sans-serif');});});
+      abilityIcon(c,ax,y+88,11.5,a.kind,cls.hue);});});
   // V31 rank strip: carved panel, four rank pips growing in size
   panel(c,190,626,900,34,'#161c30','#c9a24d');
   const rankNames=['RECRUIT','VETERAN','CHAMPION','LEGEND'];
