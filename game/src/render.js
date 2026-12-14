@@ -3486,22 +3486,42 @@ function drawDraftRaw(c,G,t){
     c.strokeStyle='rgba(216,180,254,.9)';c.lineWidth=2.6;c.stroke();
     drawUnit(c,{uid:i+3,side:'player',hue:cls.hue,sil:cls.sil},
       x+w/2,py+ph-10,1.5,t,{shade:i===1});
-    // V23 power medallion: one honest number from the real stats
-    // and ability powers, shade-doubled best hit beside it.
+    // V25 POWER/SHADE placement (Akmal: penempatannya aneh — the
+    // V23 pair sat diagonal, POWER top-left vs SHADE HIT bottom-
+    // right, different sizes floating over the portrait). Three
+    // candidates rendered and judged: a twin-top symmetric chips,
+    // b twin-bottom symmetric chips, c caption split-bar. Default
+    // is the chosen one; ?medal=a/b/c keeps the others reachable.
+    // Numbers stay honest: power from real stats + ability powers,
+    // shade hit is the best damage ability doubled.
     const ab0=ABILITIES.filter(a=>a.cls===cls.id);
     const power=Math.round(cls.hp+cls.atk*4+cls.def*5+cls.spd*2+
       cls.move*3+cls.range*4+ab0.reduce((s,a)=>s+a.power,0));
     const bestShade=Math.max(...ab0.filter(a=>['dmg','aoe','dot']
       .includes(a.kind)).map(a=>a.power*2));
-    rr(c,px+8,py+8,96,38,10);c.fillStyle='rgba(16,14,44,.92)';c.fill();
-    c.strokeStyle='#ffd97a';c.lineWidth=2;c.stroke();
-    txt(c,'POWER',px+56,py+19,10,'#ffe6b0','center','900','Verdana,sans-serif');
-    txt(c,`${power}`,px+56,py+36,21,'#ffffff','center','900','Verdana,sans-serif');
-    rr(c,px+pw-112,py+ph-44,104,36,10);
-    c.fillStyle='rgba(58,22,96,.92)';c.fill();
-    c.strokeStyle='#d8b4fe';c.lineWidth=2;c.stroke();
-    txt(c,'SHADE HIT',px+pw-60,py+ph-33,9,'#e6d4ff','center','900','Verdana,sans-serif');
-    txt(c,`×2 = ${bestShade}`,px+pw-60,py+ph-17,17,'#ffffff','center','900','Verdana,sans-serif');
+    const medal=G.medal||'b';
+    const chip=(cx,cy,label,value,fill,edge,labCol,valSize)=>{
+      rr(c,cx,cy,104,38,10);c.fillStyle=fill;c.fill();
+      c.strokeStyle=edge;c.lineWidth=2;c.stroke();
+      txt(c,label,cx+52,cy+11,9.5,labCol,'center','900','Verdana,sans-serif');
+      txt(c,value,cx+52,cy+28,valSize,'#ffffff','center','900','Verdana,sans-serif');};
+    if(medal==='a'){ // twin chips, top corners, one baseline
+      chip(px+8,py+8,'POWER',`${power}`,'rgba(16,14,44,.92)','#ffd97a','#ffe6b0',20);
+      chip(px+pw-112,py+8,'SHADE HIT',`×2 = ${bestShade}`,
+        'rgba(58,22,96,.92)','#d8b4fe','#e6d4ff',17);
+    }else if(medal==='c'){ // caption split-bar fused to portrait foot
+      const by=py+ph-36;
+      c.fillStyle='rgba(16,14,44,.94)';c.fillRect(px,by,pw/2,36);
+      c.fillStyle='rgba(58,22,96,.94)';c.fillRect(px+pw/2,by,pw/2,36);
+      c.fillStyle='#ffd97a';c.fillRect(px,by,pw,2);
+      c.fillStyle='rgba(255,246,220,.65)';c.fillRect(px+pw/2-1,by+5,2,26);
+      txt(c,`POWER ${power}`,px+pw/4,by+18,17,'#ffe6b0','center','900','Verdana,sans-serif');
+      txt(c,`SHADE HIT ×2 = ${bestShade}`,px+pw*3/4,by+18,15,'#e6d4ff','center','900','Verdana,sans-serif');
+    }else{ // b: twin chips, bottom corners, one baseline (chosen)
+      chip(px+8,py+ph-46,'POWER',`${power}`,'rgba(16,14,44,.92)','#ffd97a','#ffe6b0',20);
+      chip(px+pw-112,py+ph-46,'SHADE HIT',`×2 = ${bestShade}`,
+        'rgba(58,22,96,.92)','#d8b4fe','#e6d4ff',17);
+    }
     c.restore();
     rr(c,px-3,py-3,pw+6,ph+6,14);c.strokeStyle='rgba(10,8,30,.8)';
     c.lineWidth=3;c.stroke();
