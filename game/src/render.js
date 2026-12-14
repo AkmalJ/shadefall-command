@@ -1353,6 +1353,100 @@ function _sceneryHorizon(c){
     pineTree(c,x+(x<640?34:-34),y+16,s*.72);}
   for(const[x,y,s]of[[70,386,1],[1214,398,1.1],[58,528,.9],[1226,532,.95]])
     rockMass(c,x,y,s);
+  // V17 side landmarks (benchmark depth): windmill on the left
+  // rise, eclipse shrine gate on the right, cliff strata under the
+  // side ground, flower foreground — arena stays the main stage.
+  // windmill: tapered stone tower, lit window, four lattice sails
+  c.save();c.translate(58,330);
+  c.beginPath();c.ellipse(-4,4,40,8,-.08,0,7);
+  c.fillStyle='rgba(10,26,18,.45)';c.fill();
+  const twg=c.createLinearGradient(-20,-104,20,0);
+  twg.addColorStop(0,'#e8d9ae');twg.addColorStop(.6,'#c8ae7e');
+  twg.addColorStop(1,'#8a6e4a');
+  c.beginPath();c.moveTo(-19,0);c.lineTo(-12,-96);c.lineTo(12,-96);
+  c.lineTo(19,0);c.closePath();c.fillStyle=twg;c.fill();
+  c.strokeStyle='rgba(90,64,34,.55)';c.lineWidth=1.6;
+  for(let ly=-78;ly<-8;ly+=17){c.beginPath();
+    c.moveTo(-17+(-ly)*.07,ly);c.lineTo(17-(-ly)*.07,ly);c.stroke();}
+  c.beginPath();c.moveTo(-16,-96);c.lineTo(0,-122);c.lineTo(16,-96);
+  c.closePath();c.fillStyle='#8a4a3a';c.fill();
+  c.fillStyle='rgba(255,240,200,.35)';
+  c.beginPath();c.moveTo(0,-122);c.lineTo(16,-96);c.lineTo(0,-96);
+  c.closePath();c.fill();
+  c.fillStyle='#5a4028';c.fillRect(-5,-26,10,26);
+  c.fillStyle='rgba(255,205,110,.96)';c.fillRect(-4,-66,8,11);
+  c.strokeStyle='#8a6a24';c.lineWidth=1.4;c.strokeRect(-4,-66,8,11);
+  c.save();c.translate(0,-104);c.rotate(.62);
+  for(let i=0;i<4;i++){c.rotate(Math.PI/2);
+    c.strokeStyle='#6a4a26';c.lineWidth=3.4;c.lineCap='round';
+    c.beginPath();c.moveTo(0,0);c.lineTo(0,-52);c.stroke();
+    c.fillStyle='rgba(243,233,210,.92)';
+    c.beginPath();c.moveTo(2,-50);c.lineTo(17,-44);c.lineTo(15,-14);
+    c.lineTo(2,-12);c.closePath();c.fill();
+    c.strokeStyle='rgba(140,110,70,.8)';c.lineWidth=1.3;
+    for(const fy of[-40,-30,-20]){c.beginPath();
+      c.moveTo(2.6,fy);c.lineTo(16,fy+4);c.stroke();}}
+  c.restore();
+  c.beginPath();c.arc(0,-104,5.4,0,7);c.fillStyle='#8a6a24';c.fill();
+  c.restore();
+  // eclipse shrine gate right: twin pillars, lintel, hanging banner
+  c.save();c.translate(1222,356);
+  c.beginPath();c.ellipse(0,4,44,8,-.06,0,7);
+  c.fillStyle='rgba(16,12,40,.5)';c.fill();
+  for(const px of[-26,26]){
+    const pg=c.createLinearGradient(px-8,-96,px+8,0);
+    pg.addColorStop(0,'#9a8ac8');pg.addColorStop(1,'#4a3a7e');
+    c.fillStyle=pg;c.fillRect(px-8,-96,16,96);
+    c.strokeStyle='rgba(24,18,56,.6)';c.lineWidth=1.5;
+    for(let ly=-78;ly<-6;ly+=18){c.beginPath();
+      c.moveTo(px-8,ly);c.lineTo(px+8,ly);c.stroke();}
+    c.fillStyle='#ffd97a';c.fillRect(px-11,-106,22,11);
+    c.fillStyle='rgba(255,205,110,.95)';c.fillRect(px-3,-58,6,12);}
+  c.fillStyle='#5e2c8f';c.fillRect(-42,-122,84,17);
+  c.fillStyle='rgba(255,240,200,.35)';c.fillRect(-42,-122,84,4);
+  c.strokeStyle='#d8b4fe';c.lineWidth=2;c.strokeRect(-42,-122,84,17);
+  c.beginPath();c.arc(0,-113.5,7.4,0,7);c.fillStyle='#ffd97a';c.fill();
+  c.beginPath();c.arc(-2.8,-116,6.2,0,7);c.fillStyle='#5e2c8f';c.fill();
+  c.beginPath();c.moveTo(-13,-105);c.lineTo(13,-105);c.lineTo(13,-66);
+  c.lineTo(0,-56);c.lineTo(-13,-66);c.closePath();
+  c.fillStyle='#7a2c8f';c.fill();
+  c.fillStyle='rgba(255,240,200,.28)';c.fillRect(-13,-105,5,42);
+  c.beginPath();c.arc(0,-88,6,0,7);c.fillStyle='#ffd97a';c.fill();
+  c.beginPath();c.arc(-2.4,-90.4,5,0,7);c.fillStyle='#7a2c8f';c.fill();
+  // stone lanterns flanking the gate
+  for(const lx of[-46,46]){c.fillStyle='#6a6a96';
+    c.fillRect(lx-3,-30,6,30);c.fillRect(lx-8,-44,16,14);
+    c.beginPath();c.moveTo(lx-11,-44);c.lineTo(lx,-56);
+    c.lineTo(lx+11,-44);c.closePath();c.fillStyle='#4a4a7e';c.fill();
+    c.fillStyle='rgba(255,205,110,.96)';c.fillRect(lx-4.4,-41,8.8,8.4);}
+  c.restore();
+  // cliff strata: the side ground is a floating shelf edge
+  for(const[edge,dir]of[[0,1],[1280,-1]]){
+    for(let i=0;i<5;i++){const yy=468+i*18,ww=118-i*15;
+      c.beginPath();
+      c.moveTo(edge,yy);c.lineTo(edge+dir*ww,yy+7);
+      c.lineTo(edge+dir*(ww-26),yy+19);c.lineTo(edge,yy+18);
+      c.closePath();
+      c.fillStyle=['#5a4a72','#4c3e66','#40345a','#342a4e','#2a2242'][i];
+      c.fill();
+      c.strokeStyle='rgba(255,232,200,.28)';c.lineWidth=1.6;
+      c.beginPath();c.moveTo(edge,yy);
+      c.lineTo(edge+dir*ww,yy+7);c.stroke();}}
+  // flower foreground bottom corners + god-ray wash from eclipse
+  for(let i=0;i<64;i++){const x=i<32?(i*37)%150:1130+(i*41)%150;
+    const y=500+((i*53)%46);
+    c.strokeStyle='rgba(30,110,60,.8)';c.lineWidth=1.6;
+    c.beginPath();c.moveTo(x,y+8);c.lineTo(x,y);c.stroke();
+    c.fillStyle=['#ffd97a','#ff9ab8','#d8b4fe','#ffffff'][i%4];
+    for(let p=0;p<5;p++){const a=p*Math.PI*2/5;
+      c.beginPath();c.arc(x+Math.cos(a)*3,y+Math.sin(a)*3,2.5,0,7);c.fill();}
+    c.beginPath();c.arc(x,y,1.8,0,7);c.fillStyle='#ffb35c';c.fill();}
+  const ray=c.createLinearGradient(70,150,420,552);
+  ray.addColorStop(0,'rgba(255,214,140,.20)');
+  ray.addColorStop(1,'rgba(255,214,140,0)');
+  c.fillStyle=ray;
+  c.beginPath();c.moveTo(46,150);c.lineTo(120,150);
+  c.lineTo(430,552);c.lineTo(210,552);c.closePath();c.fill();
   // foreground grass silhouettes at the very bottom corners
   c.strokeStyle='rgba(12,40,26,.85)';c.lineWidth=3;c.lineCap='round';
   for(let i=0;i<46;i++){const x=i<23?i*7:1280-(i-23)*7;
@@ -2004,6 +2098,67 @@ function drawMapRaw(c,G,t){
   for(let i=0;i<90;i++){c.fillStyle=i%2?'rgba(255,246,220,.16)':'rgba(14,10,40,.20)';
     c.beginPath();c.ellipse((i*211)%1280,122+((i*167)%418),
       3+(i%3)*2.6,1.6+(i%2)*1.4,0,0,7);c.fill();}
+  // V17 map depth: rolling hill layers per biome (lit crest, shaded
+  // foot), flower fields, cloud shadows drifting over the land
+  for(const[hx0,hx1,hcol]of[[0,452,'46,120,62'],[452,876,'36,96,150'],
+      [876,1280,'84,54,150']]){
+    for(let layer=0;layer<3;layer++){
+      const base=250+layer*108,amp=34-layer*6;
+      c.beginPath();c.moveTo(hx0,552);
+      for(let x=hx0;x<=hx1;x+=36)
+        c.lineTo(x,base-Math.abs(Math.sin(x*.009+layer*2.4+hx0))*amp
+          -Math.sin(x*.024+layer)*8);
+      c.lineTo(hx1,552);c.closePath();
+      c.fillStyle=`rgba(${hcol},${.16+layer*.13})`;c.fill();
+      c.strokeStyle='rgba(255,246,220,.30)';c.lineWidth=2;c.stroke();}}
+  for(let i=0;i<150;i++){const x=(i*167)%1280,y=150+((i*181)%386);
+    c.fillStyle=['rgba(255,217,122,.85)','rgba(255,154,184,.85)',
+      'rgba(216,180,254,.85)','rgba(255,255,255,.85)'][i%4];
+    for(let p=0;p<5;p++){const a=p*Math.PI*2/5;
+      c.beginPath();c.arc(x+Math.cos(a)*2.6,y+Math.sin(a)*2.6,2.1,0,7);c.fill();}
+    c.beginPath();c.arc(x,y,1.5,0,7);c.fillStyle='#ffb35c';c.fill();}
+  for(const[cx,cy]of[[240,300],[620,240],[1020,330],[420,470],[900,180]]){
+    c.fillStyle='rgba(24,18,58,.20)';
+    c.beginPath();c.ellipse(cx,cy,96,22,0,0,7);c.fill();
+    c.beginPath();c.ellipse(cx+52,cy+10,62,16,0,0,7);c.fill();}
+  // fences + signposts along the lowlands (settled, lived-in world)
+  c.strokeStyle='#6a4a2c';c.lineWidth=3;c.lineCap='round';
+  for(const[fx,fy,fn]of[[70,452,6],[300,540,5],[520,452,6],[1080,520,5]]){
+    for(let i=0;i<fn;i++){c.beginPath();
+      c.moveTo(fx+i*22,fy);c.lineTo(fx+i*22,fy-17);c.stroke();}
+    c.lineWidth=2.4;
+    c.beginPath();c.moveTo(fx-4,fy-13);c.lineTo(fx+(fn-1)*22+4,fy-13);c.stroke();
+    c.beginPath();c.moveTo(fx-4,fy-6);c.lineTo(fx+(fn-1)*22+4,fy-6);c.stroke();
+    c.lineWidth=3;}
+  for(const[sx,sy]of[[238,420],[716,420],[1010,452]]){
+    c.fillStyle='#5a4028';c.fillRect(sx-2.4,sy-34,4.8,34);
+    c.fillStyle='#a87e52';
+    c.beginPath();c.moveTo(sx-16,sy-34);c.lineTo(sx+13,sy-34);
+    c.lineTo(sx+20,sy-28.5);c.lineTo(sx+13,sy-23);c.lineTo(sx-16,sy-23);
+    c.closePath();c.fill();
+    c.strokeStyle='rgba(90,64,34,.8)';c.lineWidth=1.4;c.stroke();
+    c.fillStyle='rgba(255,240,200,.5)';c.fillRect(sx-16,sy-34,36,2.4);}
+  // floating islets over the map + cliff shelf edge at the bottom:
+  // the campaign world hangs over sky like the battle arena
+  for(const[ix,iy,is]of[[150,168,.62],[1130,160,.7],[640,150,.5]]){
+    c.beginPath();c.ellipse(ix,iy,52*is,13*is,0,0,7);
+    c.fillStyle='#5ec96e';c.fill();
+    c.beginPath();c.moveTo(ix-46*is,iy+4*is);c.lineTo(ix-14*is,iy+52*is);
+    c.lineTo(ix+6*is,iy+64*is);c.lineTo(ix+32*is,iy+32*is);
+    c.lineTo(ix+48*is,iy+4*is);c.closePath();
+    const ig=c.createLinearGradient(ix-46*is,iy,ix+48*is,iy+64*is);
+    ig.addColorStop(0,'#6a5a8a');ig.addColorStop(1,'#2c2750');
+    c.fillStyle=ig;c.fill();
+    c.strokeStyle='rgba(255,232,200,.35)';c.lineWidth=1.6;
+    c.beginPath();c.moveTo(ix-38*is,iy+18*is);
+    c.lineTo(ix+38*is,iy+14*is);c.stroke();
+    pineTree(c,ix+16*is,iy-4*is,.62*is);}
+  for(let i=0;i<4;i++){const yy=524+i*8;
+    c.beginPath();c.moveTo(0,yy);
+    for(let x=0;x<=1280;x+=80)c.lineTo(x,yy+Math.sin(x*.01+i)*4);
+    c.lineTo(1280,552);c.lineTo(0,552);c.closePath();
+    c.fillStyle=['rgba(74,58,102,.55)','rgba(62,48,90,.6)',
+      'rgba(50,38,78,.68)','rgba(38,28,64,.78)'][i];c.fill();}
   // river through the vale, lake in the stair, shade rift at the throne
   c.lineCap='round';
   for(const[wd,col]of[[20,'rgba(46,140,220,.9)'],[12,'rgba(140,220,255,.95)']]){

@@ -122,6 +122,61 @@ function _backdropDraw(c,t=0,dark=false){
     c.globalAlpha=.35+.4*Math.abs(Math.sin(t*2+i));
     c.fillStyle=i%4?'#ffe6b0':'#ffb35c';c.fillRect(x,y,2,2);}
   c.globalAlpha=1;
+  // V17 floating islets + cloud sea: the world hangs over sky, like
+  // the benchmark's floating gardens — layered depth behind every
+  // scene (battle sides, map edges, codex/draft margins).
+  const islet=(x,y,s,grass,rock)=>{
+    c.beginPath();c.ellipse(x,y,52*s,13*s,0,0,7);
+    const gg=c.createLinearGradient(x,y-12*s,x,y+12*s);
+    gg.addColorStop(0,grass);gg.addColorStop(1,rock);
+    c.fillStyle=gg;c.fill();
+    c.beginPath();c.moveTo(x-46*s,y+4*s);c.lineTo(x-16*s,y+52*s);
+    c.lineTo(x+4*s,y+66*s);c.lineTo(x+30*s,y+34*s);
+    c.lineTo(x+48*s,y+4*s);c.closePath();
+    const rg=c.createLinearGradient(x-46*s,y,x+48*s,y+66*s);
+    rg.addColorStop(0,rock);rg.addColorStop(.55,'#4a4470');
+    rg.addColorStop(1,'#2c2750');
+    c.fillStyle=rg;c.fill();
+    c.strokeStyle='rgba(20,16,48,.5)';c.lineWidth=1.6;
+    for(let i=1;i<4;i++){c.beginPath();
+      c.moveTo(x-40*s+i*7*s,y+10*s+i*13*s);
+      c.lineTo(x+40*s-i*9*s,y+8*s+i*11*s);c.stroke();}
+    c.fillStyle='rgba(255,240,200,.4)';
+    c.beginPath();c.ellipse(x-14*s,y-5*s,30*s,6*s,-.12,0,7);c.fill();
+    // tiny pine + shrine stone on top
+    c.fillStyle='#3a2a18';c.fillRect(x+16*s,y-18*s,3.4*s,10*s);
+    c.beginPath();c.moveTo(x+18*s,y-42*s);c.lineTo(x+30*s,y-12*s);
+    c.lineTo(x+6*s,y-12*s);c.closePath();
+    c.fillStyle=dark?'#1e7a52':'#2fae5c';c.fill();
+    c.fillStyle='#e8d9ae';c.fillRect(x-24*s,y-20*s,5*s,13*s);
+    c.fillRect(x-27*s,y-24*s,11*s,4*s);
+    c.beginPath();c.arc(x-21.5*s,y-15*s,2.2*s,0,7);
+    c.fillStyle='#ffd97a';c.fill();};
+  islet(120,318,.92,'#5ec96e','#6a5a8a');
+  islet(1152,402,1.08,'#4ab8a8','#5a4a7e');
+  islet(210,150,.55,'#7ad88a','#7a6a9a');
+  islet(1052,132,.5,'#8a7ad8','#5a4a7e');
+  // waterfalls pouring off the side islets into mist
+  for(const[wx,wy,wl]of[[86,336,120],[1188,424,104]]){
+    const wg=c.createLinearGradient(wx,wy,wx,wy+wl);
+    wg.addColorStop(0,'rgba(200,240,255,.85)');
+    wg.addColorStop(1,'rgba(200,240,255,0)');
+    c.fillStyle=wg;c.fillRect(wx,wy,13,wl);
+    c.fillStyle='rgba(255,255,255,.75)';
+    for(let i=0;i<4;i++)c.fillRect(wx+1.6+i*3.2,wy+4,1.5,wl-18);
+    c.fillStyle='rgba(255,246,235,.5)';
+    for(const[ox,r]of[[-12,17],[4,22],[20,15]]){
+      c.beginPath();c.ellipse(wx+6+ox,wy+wl+4,r,r*.42,0,0,7);c.fill();}}
+  // cloud sea along the bottom + drifting cloud banks mid-sky
+  for(let i=0;i<26;i++){const cx=(i*113)%1340-30,cy=668+((i*37)%44);
+    c.fillStyle=i%2?'rgba(255,238,224,.34)':'rgba(216,196,240,.30)';
+    c.beginPath();c.ellipse(cx,cy,64+(i%4)*22,17+(i%3)*5,0,0,7);c.fill();}
+  for(const[cx,cy,s]of[[300,120,1],[700,92,.8],[980,168,.9],[90,470,.85],[1190,250,.75]]){
+    c.fillStyle='rgba(255,242,228,.30)';
+    for(const[ox,r]of[[-52,26],[0,36],[54,27]]){
+      c.beginPath();c.ellipse(cx+ox*s,cy,r*1.7*s,r*.6*s,0,0,7);c.fill();}
+    c.fillStyle='rgba(110,84,150,.22)';
+    c.beginPath();c.ellipse(cx+6*s,cy+13*s,66*s,12*s,0,0,7);c.fill();}
   const vg=c.createRadialGradient(W/2,H/2,320,W/2,H/2,820);
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(20,8,50,.28)');
   c.fillStyle=vg;c.fillRect(0,0,W,H);
@@ -326,6 +381,13 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.strokeStyle='rgba(255,217,122,.55)';c.lineWidth=1.8;
   c.beginPath();c.moveTo(-36,0);c.lineTo(-28,-6);c.lineTo(-22,1);
   c.lineTo(-15,-5);c.lineTo(-9,1);c.stroke();
+  // V17 cape lining: eclipse-star pattern woven into the cloth
+  c.fillStyle='rgba(255,233,184,.5)';
+  for(const[sx2,sy2]of[[-24,-44],[-17,-30],[-28,-18],[-13,-12]]){
+    c.beginPath();c.arc(sx2,sy2,2.2,0,7);c.fill();
+    c.fillStyle='rgba(20,16,48,.55)';
+    c.beginPath();c.arc(sx2-1,sy2-.8,1.8,0,7);c.fill();
+    c.fillStyle='rgba(255,233,184,.5)';}
   // legs in a stance / boots with toe caps (robe hides legs)
   if(!robe){
     c.fillStyle='#2c2438';
@@ -389,6 +451,32 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.beginPath();c.arc(0,-27,3.4,0,7);c.fillStyle='#ffd97a';c.fill();
   c.beginPath();c.arc(-1.4,-28.2,2.8,0,7);
   c.fillStyle=u.side==='enemy'?'#8e2444':'#146a86';c.fill();
+  // V17 tabard diamond weave + hanging hem gem
+  c.fillStyle='rgba(255,240,200,.4)';
+  for(const[dx,dy]of[[-3.4,-22],[3.4,-22],[0,-18.6]]){
+    c.beginPath();c.moveTo(dx,dy-2);c.lineTo(dx+1.7,dy);
+    c.lineTo(dx,dy+2);c.lineTo(dx-1.7,dy);c.closePath();c.fill();}
+  // fur collar + scarf knot under the chin (volume at the neck)
+  c.fillStyle=u.side==='enemy'?'#5e2438':'#e8ddc8';
+  for(let i=0;i<6;i++){const cx2=-13+i*5.2;
+    c.beginPath();c.ellipse(cx2,-49.5+Math.abs(i-2.5)*1.1,4.6,3.6,0,0,7);c.fill();}
+  c.strokeStyle='rgba(90,64,40,.5)';c.lineWidth=1.2;
+  c.beginPath();c.ellipse(0,-49,15,4.4,0,Math.PI*.08,Math.PI*.92);c.stroke();
+  c.beginPath();c.arc(0,-46.5,3.6,0,7);
+  c.fillStyle=u.side==='enemy'?'#ff8aa8':'#7ae8d8';c.fill();
+  c.strokeStyle='#8a6a24';c.lineWidth=1.5;c.stroke();
+  c.beginPath();c.arc(-1.2,-47.8,1.2,0,7);c.fillStyle='#fff';c.fill();
+  // tassets: three hanging skirt plates over the hips
+  for(const tx of[-15,0,15]){const tg=c.createLinearGradient(tx-8,-20,tx+8,-4);
+    tg.addColorStop(0,light);tg.addColorStop(1,dark);
+    c.beginPath();c.moveTo(tx-8,-21);c.lineTo(tx+8,-21);
+    c.lineTo(tx+5.4,-6);c.lineTo(tx,-3.4);c.lineTo(tx-5.4,-6);
+    c.closePath();c.fillStyle=tg;c.fill();
+    c.strokeStyle='rgba(12,10,24,.8)';c.lineWidth=1.6;c.stroke();
+    c.strokeStyle='rgba(255,217,122,.75)';c.lineWidth=1.4;
+    c.beginPath();c.moveTo(tx-5.4,-6);c.lineTo(tx,-3.4);
+    c.lineTo(tx+5.4,-6);c.stroke();
+    c.beginPath();c.arc(tx,-14,1.9,0,7);c.fillStyle='#ffd97a';c.fill();}
   // arms
   c.strokeStyle=mid;c.lineWidth=11;c.lineCap='round';
   c.beginPath();c.moveTo(-18,-46);c.lineTo(-30,-26);c.stroke();
@@ -428,7 +516,13 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   // the face (Akmal: muka ketutupan). Gear reads as frame around a
   // clean, readable face in battle, codex and recruit alike.
   const drawFace=()=>{
-  c.beginPath();c.arc(0,-66,15.5,0,7);
+  // V17 painterly head: ears, bigger head, soft cheek planes
+  c.fillStyle=skin;
+  for(const ex of[-16,16]){c.beginPath();c.ellipse(ex,-65,4.6,6,0,0,7);c.fill();
+    c.strokeStyle='rgba(12,10,24,.55)';c.lineWidth=1.3;c.stroke();
+    c.fillStyle='rgba(230,150,130,.65)';
+    c.beginPath();c.ellipse(ex,-65,2,3.4,0,0,7);c.fill();c.fillStyle=skin;}
+  c.beginPath();c.arc(0,-66,16.8,0,7);
   const hg=c.createRadialGradient(-5,-72,3,0,-66,17);
   hg.addColorStop(0,'#f6cf9f');hg.addColorStop(1,skin);
   c.fillStyle=hurt?'#ffffff':hg;c.fill();
@@ -440,12 +534,25 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.beginPath();c.ellipse(7,-58,6,5,.4,0,7);c.fill();
   // painted face: white+iris eyes, determined brows, nose, mouth,
   // hair tufts at the sides, scar for enemies
-  for(const ex of[-5.4,5.4]){
-    c.beginPath();c.ellipse(ex,-67,3.1,3.6,0,0,7);c.fillStyle='#fff';c.fill();
-    c.beginPath();c.arc(ex+.7,-66.6,1.9,0,7);
-    c.fillStyle=`hsl(${hue} 80% 34%)`;c.fill();
-    c.beginPath();c.arc(ex+.7,-66.6,1,0,7);c.fillStyle='#181024';c.fill();
-    c.beginPath();c.arc(ex+1.4,-67.6,.65,0,7);c.fillStyle='#fff';c.fill();}
+  for(const ex of[-5.8,5.8]){
+    c.beginPath();c.ellipse(ex,-67,3.7,4.4,0,0,7);c.fillStyle='#fff';c.fill();
+    const ig=c.createRadialGradient(ex+.7,-68,0.4,ex+.7,-66.6,2.6);
+    ig.addColorStop(0,`hsl(${hue} 95% 72%)`);
+    ig.addColorStop(.6,`hsl(${hue} 85% 42%)`);
+    ig.addColorStop(1,`hsl(${hue} 80% 24%)`);
+    c.beginPath();c.arc(ex+.7,-66.6,2.4,0,7);c.fillStyle=ig;c.fill();
+    c.beginPath();c.arc(ex+.7,-66.6,1.15,0,7);c.fillStyle='#181024';c.fill();
+    c.beginPath();c.arc(ex+1.6,-67.8,.85,0,7);c.fillStyle='#fff';c.fill();
+    c.beginPath();c.arc(ex-.6,-65.2,.5,0,7);
+    c.fillStyle='rgba(255,255,255,.85)';c.fill();
+    // upper lash line, thicker at the outer corner
+    c.strokeStyle='#2c1c14';c.lineWidth=2;c.lineCap='round';
+    c.beginPath();c.arc(ex,-67.4,3.9,Math.PI*1.12,Math.PI*1.88);c.stroke();}
+  // blush + chin highlight (painted, not flat)
+  for(const bx of[-10.5,10.5]){c.fillStyle='rgba(244,140,130,.42)';
+    c.beginPath();c.ellipse(bx,-60.5,3.8,2.3,-.25,0,7);c.fill();}
+  c.fillStyle='rgba(255,236,205,.5)';
+  c.beginPath();c.ellipse(0,-53.5,4.6,2,0,0,7);c.fill();
   c.strokeStyle='#4a2c1a';c.lineWidth=2.3;c.lineCap='round';
   c.beginPath();c.moveTo(-9,-73);c.lineTo(-2,-71.4);c.stroke();
   c.beginPath();c.moveTo(9,-73);c.lineTo(2,-71.4);c.stroke();
@@ -460,6 +567,18 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   c.quadraticCurveTo(-7,-76.8,-14.6,-71.5);c.closePath();c.fill();
   c.fillStyle='rgba(255,240,200,.35)';
   c.beginPath();c.ellipse(-5,-79.5,7,2.6,-.35,0,7);c.fill();
+  // V17 hair strands: lit locks over the fringe, dark grooves between
+  c.lineCap='round';
+  for(let i=0;i<7;i++){const hx=-12+i*4;
+    c.strokeStyle=i%2?'rgba(255,240,205,.4)':'rgba(8,6,20,.38)';
+    c.lineWidth=1.7;c.beginPath();c.moveTo(hx,-80.5+Math.abs(i-3)*1.1);
+    c.quadraticCurveTo(hx+1.6,-76,hx+2.6,-71.8);c.stroke();}
+  // small side braid with gold bead (family accent, face untouched)
+  c.strokeStyle=`hsl(${(hue+40)%360} 55% 24%)`;c.lineWidth=3.4;
+  c.beginPath();c.moveTo(14.5,-70);
+  c.quadraticCurveTo(18,-60,15.5,-50);c.stroke();
+  c.beginPath();c.arc(15.5,-48.5,2.5,0,7);c.fillStyle='#ffd97a';c.fill();
+  c.beginPath();c.arc(14.7,-49.4,.9,0,7);c.fillStyle='#fff3d0';c.fill();
   c.fillStyle=`hsl(${(hue+40)%360} 55% 26%)`;
   for(const hx of[-13.5,13.5]){c.beginPath();
     c.moveTo(hx,-74);c.quadraticCurveTo(hx+(hx<0?-3:3),-62,hx,-54);
