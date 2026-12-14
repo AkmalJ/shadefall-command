@@ -3235,15 +3235,17 @@ export function drawDraft(c,G,t){
   cachedScene(c,['draft',G.seed,G.battleIdx,G.gold,G.squad.join(','),
     G.draft.map(d=>d.id).join(','),G.draftHover].join('|'),drawDraftRaw,G,t);}
 function drawDraftRaw(c,G,t){
-  // V24 zone map (Akmal: recruit numpuk) — measured, zero stacking:
-  // topbar 0-46 · banner 54-96 · cards x56/465/874 w350, y124-644
-  // (hover lift 8 -> 116, still 20 clear of banner) · bottom row
-  // 656-686 · spec 692-720. Inside each card (relative): role
-  // 12-40 · portrait 48-180 · name 188-220 · school 228 · stats
-  // 244-310 · synergy 318-356 · abilities 364-452 · button
+  // V26 zone map (Akmal: medali POWER/SHADE tetap ngalangin potret)
+  // — measured, zero stacking: topbar 0-46 · banner 54-96 · cards
+  // x56/465/874 w350, y124-644 (hover lift 8 -> 116, still 20 clear
+  // of banner) · bottom row 656-686 · spec 692-720. Inside each
+  // card (relative): role 12-40 · portrait 48-168 (clean, no chips
+  // floating over it) · POWER/SHADE bar 174-204 in its own zone
+  // below the portrait · name 210-242 · school 250 · stats
+  // 260-324 · synergy 330-366 · abilities 368-450 · button
   // 468-504 · pad 16. Duplicates cut: no subtitle line (squad is
-  // in the bottom strip, gold/relics in the topbar, shade x2 in
-  // the spec strip + medallion), no tents/poles in the card gaps.
+  // in the bottom strip, gold/relics in the topbar), no tents or
+  // poles in the card gaps.
   backdrop(c,t);topbar(c,G,'RECRUIT');
   twistBanner(c,240,54,800,'CHOOSE 1 OF 3 — THE SHADE NEEDS NEW BLOOD',19);
   // war-camp ground the cards stand on: tents, banners, firelight
@@ -3365,7 +3367,7 @@ function drawDraftRaw(c,G,t){
     c.strokeStyle=roles[i][1];c.lineWidth=2;c.stroke();
     txt(c,roles[i][0],x+w/2,y+26,14,roles[i][1],'center','900','Verdana,sans-serif');
     // portrait window: a painted scene in the class's own colours
-    const px=x+18,py=y+48,pw=w-36,ph=132;
+    const px=x+18,py=y+48,pw=w-36,ph=120;
     c.save();rr(c,px,py,pw,ph,12);c.clip();
     const sg=c.createLinearGradient(px,py,px,py+ph);
     sg.addColorStop(0,`hsl(${cls.hue} 78% 66%)`);
@@ -3485,13 +3487,17 @@ function drawDraftRaw(c,G,t){
     c.beginPath();c.ellipse(x+w/2,py+ph-12,96,16,0,0,7);
     c.strokeStyle='rgba(216,180,254,.9)';c.lineWidth=2.6;c.stroke();
     drawUnit(c,{uid:i+3,side:'player',hue:cls.hue,sil:cls.sil},
-      x+w/2,py+ph-10,1.5,t,{shade:i===1});
-    // V25 POWER/SHADE placement (Akmal: penempatannya aneh — the
-    // V23 pair sat diagonal, POWER top-left vs SHADE HIT bottom-
-    // right, different sizes floating over the portrait). Three
-    // candidates rendered and judged: a twin-top symmetric chips,
-    // b twin-bottom symmetric chips, c caption split-bar. Default
-    // is the chosen one; ?medal=a/b/c keeps the others reachable.
+      x+w/2,py+ph-8,1.3,t,{shade:i===1});
+    c.restore();
+    rr(c,px-3,py-3,pw+6,ph+6,14);c.strokeStyle='rgba(10,8,30,.8)';
+    c.lineWidth=3;c.stroke();
+    rr(c,px,py,pw,ph,12);c.strokeStyle='#ffd97a';c.lineWidth=2.6;c.stroke();
+    rr(c,px+3,py+3,pw-6,ph-6,10);
+    c.strokeStyle='rgba(255,246,220,.45)';c.lineWidth=1.2;c.stroke();
+    // V26 POWER/SHADE bar (Akmal: twin-bottom chips tetap ngalangin
+    // potret) — moved OUT of the portrait entirely into its own
+    // measured zone below it (174-204): two equal panels, one
+    // baseline, portrait left clean with no floating chips.
     // Numbers stay honest: power from real stats + ability powers,
     // shade hit is the best damage ability doubled.
     const ab0=ABILITIES.filter(a=>a.cls===cls.id);
@@ -3499,51 +3505,31 @@ function drawDraftRaw(c,G,t){
       cls.move*3+cls.range*4+ab0.reduce((s,a)=>s+a.power,0));
     const bestShade=Math.max(...ab0.filter(a=>['dmg','aoe','dot']
       .includes(a.kind)).map(a=>a.power*2));
-    const medal=G.medal||'b';
-    const chip=(cx,cy,label,value,fill,edge,labCol,valSize)=>{
-      rr(c,cx,cy,104,38,10);c.fillStyle=fill;c.fill();
-      c.strokeStyle=edge;c.lineWidth=2;c.stroke();
-      txt(c,label,cx+52,cy+11,9.5,labCol,'center','900','Verdana,sans-serif');
-      txt(c,value,cx+52,cy+28,valSize,'#ffffff','center','900','Verdana,sans-serif');};
-    if(medal==='a'){ // twin chips, top corners, one baseline
-      chip(px+8,py+8,'POWER',`${power}`,'rgba(16,14,44,.92)','#ffd97a','#ffe6b0',20);
-      chip(px+pw-112,py+8,'SHADE HIT',`×2 = ${bestShade}`,
-        'rgba(58,22,96,.92)','#d8b4fe','#e6d4ff',17);
-    }else if(medal==='c'){ // caption split-bar fused to portrait foot
-      const by=py+ph-36;
-      c.fillStyle='rgba(16,14,44,.94)';c.fillRect(px,by,pw/2,36);
-      c.fillStyle='rgba(58,22,96,.94)';c.fillRect(px+pw/2,by,pw/2,36);
-      c.fillStyle='#ffd97a';c.fillRect(px,by,pw,2);
-      c.fillStyle='rgba(255,246,220,.65)';c.fillRect(px+pw/2-1,by+5,2,26);
-      txt(c,`POWER ${power}`,px+pw/4,by+18,17,'#ffe6b0','center','900','Verdana,sans-serif');
-      txt(c,`SHADE HIT ×2 = ${bestShade}`,px+pw*3/4,by+18,15,'#e6d4ff','center','900','Verdana,sans-serif');
-    }else{ // b: twin chips, bottom corners, one baseline (chosen)
-      chip(px+8,py+ph-46,'POWER',`${power}`,'rgba(16,14,44,.92)','#ffd97a','#ffe6b0',20);
-      chip(px+pw-112,py+ph-46,'SHADE HIT',`×2 = ${bestShade}`,
-        'rgba(58,22,96,.92)','#d8b4fe','#e6d4ff',17);
-    }
-    c.restore();
-    rr(c,px-3,py-3,pw+6,ph+6,14);c.strokeStyle='rgba(10,8,30,.8)';
-    c.lineWidth=3;c.stroke();
-    rr(c,px,py,pw,ph,12);c.strokeStyle='#ffd97a';c.lineWidth=2.6;c.stroke();
-    rr(c,px+3,py+3,pw-6,ph-6,10);
-    c.strokeStyle='rgba(255,246,220,.45)';c.lineWidth=1.2;c.stroke();
+    const pbar=(bx,label,value,fill,edge,labCol)=>{
+      rr(c,bx+1.6,y+176.6,155,30,9);c.fillStyle='rgba(8,8,26,.85)';c.fill();
+      rr(c,bx,y+174,155,30,9);c.fillStyle=fill;c.fill();
+      c.strokeStyle=edge;c.lineWidth=1.8;c.stroke();
+      c.fillStyle='rgba(255,248,224,.4)';c.fillRect(bx+8,y+176,139,2);
+      txt(c,label,bx+14,y+189,11,labCol,'left','900','Verdana,sans-serif');
+      txt(c,value,bx+141,y+189,19,'#ffffff','right','900','Verdana,sans-serif');};
+    pbar(x+16,'POWER',`${power}`,'rgba(16,14,44,.94)','#ffd97a','#ffe6b0');
+    pbar(x+179,'SHADE HIT ×2',`${bestShade}`,'rgba(58,22,96,.94)','#d8b4fe','#e6d4ff');
     // name plate on a carved band
-    rr(c,x+34,y+188,w-68,32,9);
-    const npg=c.createLinearGradient(x,y+188,x,y+220);
+    rr(c,x+34,y+210,w-68,32,9);
+    const npg=c.createLinearGradient(x,y+210,x,y+242);
     npg.addColorStop(0,'rgba(16,14,44,.92)');npg.addColorStop(1,'rgba(30,24,66,.92)');
     c.fillStyle=npg;c.fill();
     c.strokeStyle=`hsl(${cls.hue} 85% 68%)`;c.lineWidth=1.8;c.stroke();
-    c.fillStyle='rgba(255,248,224,.45)';c.fillRect(x+42,y+190,w-84,2);
-    fitTxt(c,cls.name.toUpperCase(),x+w/2,y+204,w-84,25,'#ffd97a');
-    txt(c,`${cls.school} · ${cls.blurb}`,x+w/2,y+228,13,'#e2d4ff',
+    c.fillStyle='rgba(255,248,224,.45)';c.fillRect(x+42,y+212,w-84,2);
+    fitTxt(c,cls.name.toUpperCase(),x+w/2,y+226,w-84,25,'#ffd97a');
+    txt(c,`${cls.school} · ${cls.blurb}`,x+w/2,y+250,13,'#e2d4ff',
       'center','700','Verdana,sans-serif');
     // stat chips with bars: HP ATK DEF / SPD MOV RNG
     const stats=[['HP',cls.hp,40],['ATK',cls.atk,20],['DEF',cls.def,10],
       ['SPD',cls.spd,14],['MOV',cls.move,7],['RNG',cls.range,5]];
     const glyphs=['♥','⚔','⛨','»','➤','◎'];
     stats.forEach(([n,v,mx],j)=>{
-      const cx=x+16+(j%3)*108,cy=y+244+Math.floor(j/3)*36;
+      const cx=x+16+(j%3)*108,cy=y+260+Math.floor(j/3)*34;
       rr(c,cx+1.6,cy+2.6,102,30,8);c.fillStyle='rgba(8,8,26,.85)';c.fill();
       rr(c,cx,cy,102,30,8);
       const sg2=c.createLinearGradient(cx,cy,cx,cy+30);
@@ -3573,25 +3559,25 @@ function drawDraftRaw(c,G,t){
     const after=schoolSynergy([...G.squad,cls.id]);
     const mine=after[cls.school];
     const relic=RELICS[G.battleIdx%RELICS.length];
-    rr(c,x+17.6,y+320.6,w-32,38,9);c.fillStyle='rgba(8,8,26,.85)';c.fill();
-    rr(c,x+16,y+318,w-32,38,9);
-    const syg=c.createLinearGradient(x,y+318,x,y+356);
+    rr(c,x+17.6,y+332.6,w-32,36,9);c.fillStyle='rgba(8,8,26,.85)';c.fill();
+    rr(c,x+16,y+330,w-32,36,9);
+    const syg=c.createLinearGradient(x,y+330,x,y+366);
     syg.addColorStop(0,'rgba(72,40,120,.94)');syg.addColorStop(1,'rgba(40,22,78,.94)');
     c.fillStyle=syg;c.fill();
     c.strokeStyle=mine?'#8fe388':'rgba(216,180,254,.75)';c.lineWidth=1.8;c.stroke();
-    c.fillStyle='rgba(255,248,224,.4)';c.fillRect(x+24,y+320,w-48,2);
+    c.fillStyle='rgba(255,248,224,.4)';c.fillRect(x+24,y+332,w-48,2);
     const before=G.squad.filter(id=>
       CLASSES.find(k=>k.id===id)?.school===cls.school).length;
     fitTxt(c,mine
       ?`◆ ${cls.school} ${before}→${mine.n} · SYNERGY +${mine.atk} ATK +${mine.def} DEF`
       :`◆ ${cls.school} ${before}→${before+1} · one more unlocks synergy`,
-      x+w/2,y+331,w-48,12,mine?'#b8f0a8':'#e6d4ff');
+      x+w/2,y+343,w-48,12,mine?'#b8f0a8':'#e6d4ff');
     fitTxt(c,`Win: ${relic.name} (+${relic.amt} ${relic.stat.toUpperCase()} all)`,
-      x+w/2,y+347,w-48,11,'#ffe6b0');
+      x+w/2,y+358,w-48,11,'#ffe6b0');
     // ability rows: medallion per kind, cost pips, shade-doubled power
     const ab=ABILITIES.filter(a=>a.cls===cls.id);
     ab.forEach((a,j)=>{
-      const ay=y+375+j*22;
+      const ay=y+379+j*21;
       // each ability its own textured slab row
       rr(c,x+19.6,ay-9.4,w-36,19,7);c.fillStyle='rgba(8,8,26,.8)';c.fill();
       rr(c,x+18,ay-10.5,w-36,19,7);
