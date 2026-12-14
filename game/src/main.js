@@ -108,7 +108,7 @@ cv.addEventListener('pointermove',e=>{
   const mx=(e.clientX-r.left)*1280/r.width,my=(e.clientY-r.top)*720/r.height;
   if(G.scene==='draft'){let h=-1;
     G.draft.forEach((cls,i)=>{
-      if(mx>56+i*409&&mx<406+i*409&&my>136&&my<648)h=i;});
+      if(mx>56+i*409&&mx<406+i*409&&my>116&&my<644)h=i;});
     if(h!==G.draftHover){G.draftHover=h;
       if(h>=0)AudioSys.sfx('select');}}});
 cv.addEventListener('pointerdown',e=>{
@@ -126,7 +126,7 @@ cv.addEventListener('pointerdown',e=>{
     G.scene='map';AudioSys.sfx('map');return;}
   if(G.scene==='map'){if(mx>1004&&mx<1240&&my>600&&my<656)startBattle(G.battlesWon);return;}
   if(G.scene==='draft'){G.draft.forEach((cls,i)=>{
-    if(mx>56+i*409&&mx<406+i*409&&my>148&&my<648)recruit(i);});return;}
+    if(mx>56+i*409&&mx<406+i*409&&my>124&&my<644)recruit(i);});return;}
   if(G.scene!=='battle'||G.animating)return;
   if(mx>1012&&mx<1232&&my>654&&my<680){endTurn(G.battle);AudioSys.sfx('endturn');afterAction();return;}
   // ability cards (bottom strip zone 344..950 x 590..676)
