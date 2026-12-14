@@ -3179,6 +3179,92 @@ function drawMapRaw(c,G,t){
   txt(c,'[ENTER]',1122,672,10,'#aab6d8','center','800','Verdana,sans-serif');
   specStrip(c);grain(c);
 }
+// V31 codex polish (Akmal: codex bisa dipoles lagi). Audit of v30:
+// every tab carried the same eclipse glyph, every portrait the same
+// sky/hills/pines recipe, heroes sat small in a 64px window, and the
+// ability medallions showed no numbers. Now each tab owns a distinct
+// glyph + hue, each school owns a backdrop motif (neighbours never
+// read identical), heroes are bigger, and medallions carry real
+// ability power. Zones unchanged: banner 54-96, tabs 112-164,
+// cards 174-614, rank strip 626-660, spec 692-720 — zero overlap.
+function codexGlyph(c,kind,x,y,hue){
+  c.save();c.translate(x,y);
+  c.fillStyle=`hsl(${hue} 92% 68%)`;c.strokeStyle='#14102a';c.lineWidth=1.8;
+  c.lineJoin='round';
+  if(kind==='shield'){c.beginPath();c.moveTo(0,-13);c.lineTo(10,-9);
+    c.lineTo(10,2);c.quadraticCurveTo(10,10,0,14);
+    c.quadraticCurveTo(-10,10,-10,2);c.lineTo(-10,-9);c.closePath();
+    c.fill();c.stroke();
+    c.beginPath();c.moveTo(0,-13);c.lineTo(0,14);
+    c.strokeStyle='rgba(255,246,220,.8)';c.lineWidth=2;c.stroke();}
+  else if(kind==='layers'){for(let k=0;k<3;k++){const oy=-9+k*8;
+    c.beginPath();c.moveTo(0,oy-5);c.lineTo(13,oy);c.lineTo(0,oy+5);
+    c.lineTo(-13,oy);c.closePath();
+    c.fillStyle=`hsl(${hue} 92% ${74-k*12}%)`;c.fill();c.stroke();}}
+  else if(kind==='star'){c.beginPath();
+    for(let k=0;k<16;k++){const a=k*Math.PI/8,r=k%2?5.5:14;
+      const px=Math.cos(a)*r,py=Math.sin(a)*r;
+      k?c.lineTo(px,py):c.moveTo(px,py);}
+    c.closePath();c.fill();c.stroke();
+    c.beginPath();c.arc(0,0,4.4,0,7);c.fillStyle='#fff3d0';c.fill();}
+  else if(kind==='skull'){c.beginPath();c.arc(0,-3,10.5,0,7);c.fill();c.stroke();
+    c.fillRect(-6,4,12,7);c.strokeRect(-6,4,12,7);
+    c.fillStyle='#14102a';
+    c.beginPath();c.arc(-4.4,-3,2.9,0,7);c.fill();
+    c.beginPath();c.arc(4.4,-3,2.9,0,7);c.fill();
+    c.beginPath();c.moveTo(0,1);c.lineTo(2.2,5);c.lineTo(-2.2,5);
+    c.closePath();c.fill();
+    c.strokeStyle='#14102a';c.lineWidth=1.4;
+    for(const tx of[-3.6,0,3.6]){c.beginPath();c.moveTo(tx,7.6);
+      c.lineTo(tx,10.6);c.stroke();}}
+  else if(kind==='crown'){c.beginPath();c.moveTo(-13,9);c.lineTo(-13,-6);
+    c.lineTo(-6,2);c.lineTo(0,-12);c.lineTo(6,2);c.lineTo(13,-6);
+    c.lineTo(13,9);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#fff3d0';
+    for(const[px,py]of[[-13,-8],[0,-14],[13,-8]]){
+      c.beginPath();c.arc(px,py,2.6,0,7);c.fill();c.stroke();}
+    c.fillStyle='#e5484d';c.beginPath();c.arc(0,4.4,3.2,0,7);c.fill();}
+  else{ // gem
+    c.beginPath();c.moveTo(-11,-6);c.lineTo(11,-6);c.lineTo(6,12);
+    c.lineTo(-6,12);c.closePath();c.fill();c.stroke();
+    c.beginPath();c.moveTo(-11,-6);c.lineTo(0,12);c.lineTo(11,-6);
+    c.moveTo(-6,12);c.lineTo(6,12);
+    c.strokeStyle='rgba(255,246,220,.85)';c.lineWidth=1.6;c.stroke();
+    c.fillStyle='rgba(255,255,255,.85)';
+    c.beginPath();c.moveTo(-7,-4);c.lineTo(-2,-4);c.lineTo(-5,3);
+    c.closePath();c.fill();}
+  c.restore();}
+function schoolMotif(c,school,px,py,pw,ph,i,hue){
+  c.save();c.strokeStyle='rgba(255,246,220,.58)';c.fillStyle='rgba(255,246,220,.58)';
+  c.lineWidth=2.4;c.lineCap='round';
+  const cx=px+pw/2+((i*17)%13)-6,cy=py+30+((i*11)%10);
+  if(school==='Blade'){for(let k=-1;k<2;k++){c.beginPath();
+    c.moveTo(px+8+k*16,py+ph-30);c.lineTo(px+pw-10+k*16,py+8);c.stroke();}}
+  else if(school==='Bow'){for(const r of[12,20,28]){c.beginPath();
+    c.arc(px+6,cy,r,-1.1,1.1);c.stroke();}
+    c.beginPath();c.moveTo(px+10,cy);c.lineTo(px+pw-8,cy);c.stroke();
+    c.beginPath();c.moveTo(px+pw-8,cy);c.lineTo(px+pw-16,cy-4.4);
+    c.lineTo(px+pw-16,cy+4.4);c.closePath();c.fill();}
+  else if(school==='Arcane'){c.beginPath();c.arc(cx,cy,17,0,7);c.stroke();
+    c.beginPath();c.arc(cx,cy,11,0,7);c.stroke();
+    for(let k=0;k<6;k++){const a=k*Math.PI/3+i;
+      c.beginPath();c.arc(cx+Math.cos(a)*17,cy+Math.sin(a)*17,2.1,0,7);c.fill();}}
+  else if(school==='Faith'){for(let k=0;k<7;k++){const a=-2.6+k*.42;
+    c.beginPath();c.moveTo(cx+Math.cos(a)*9,cy+Math.sin(a)*9);
+    c.lineTo(cx+Math.cos(a)*27,cy+Math.sin(a)*27);c.stroke();}
+    c.beginPath();c.arc(cx,cy,7,0,7);c.fill();}
+  else if(school==='Shadow'){for(const[ox,oy,r]of[[-14,2,11],[12,-8,8],[4,16,6]]){
+    c.beginPath();c.arc(cx+ox,cy+oy,r,0,7);c.fill();
+    c.fillStyle=`hsl(${hue} 72% 44%)`;
+    c.beginPath();c.arc(cx+ox+r*.45,cy+oy-r*.3,r*.85,0,7);c.fill();
+    c.fillStyle='rgba(255,246,220,.58)';}}
+  else{ // Engine gear
+    c.save();c.translate(cx,cy);c.rotate(i*.5);
+    for(let k=0;k<8;k++){c.rotate(Math.PI/4);c.fillRect(-3,-21,6,9);}
+    c.beginPath();c.arc(0,0,14,0,7);c.fill();
+    c.fillStyle=`hsl(${hue} 72% 44%)`;
+    c.beginPath();c.arc(0,0,6.4,0,7);c.fill();c.restore();}
+  c.restore();}
 export function drawCodex(c,G,t){
   cachedScene(c,['codex',G.seed,G.gold,G.relics.length,G.muted?1:0].join('|'),
     drawCodexRaw,G,t);}
@@ -3189,27 +3275,33 @@ function drawCodexRaw(c,G,t){
     ['FOES',SPEC.foes],['BOSSES',SPEC.bosses],['RELICS',SPEC.relics]];
   const tabSub=['24 painted','×4 ranks','4 per class','4 acts deep',
     'phase II','squad-wide'];
+  const tabGlyph=['shield','layers','star','skull','crown','gem'];
+  const tabHue=[212,152,44,350,276,96];
   tabs.forEach(([n,v],i)=>{const x=70+i*192;
-    panel(c,x,112,178,52,i===0?'#3a2c52':'#161c30',i===0?'#b79aff':'#c9a24d');
-    // eclipse glyph medallion on every tab
-    c.beginPath();c.arc(x+26,138,13,0,7);c.fillStyle='#ffd97a';c.fill();
-    c.beginPath();c.arc(x+21,134,11.4,0,7);
-    c.fillStyle=i===0?'#3a2c52':'#232c58';c.fill();
-    txt(c,`${v}`,x+102,130,21,'#ffd97a','center','900');
-    txt(c,`${n} · ${tabSub[i]}`,x+102,151,10,'#cfd8ea','center','800',
-      'Verdana,sans-serif');});
+    panel(c,x,112,178,52,i===0?'#3a2c52':'#161c30',
+      `hsl(${tabHue[i]} 88% ${i===0?74:62}%)`);
+    // V31: distinct glyph + hue per tab (was one eclipse on all six)
+    c.beginPath();c.arc(x+27,138,17,0,7);
+    c.fillStyle=`hsl(${tabHue[i]} 64% 26%)`;c.fill();
+    c.strokeStyle=`hsl(${tabHue[i]} 92% 70%)`;c.lineWidth=2;c.stroke();
+    codexGlyph(c,tabGlyph[i],x+27,138,tabHue[i]);
+    txt(c,`${v}`,x+108,129,23,'#ffd97a','center','900');
+    txt(c,`${n} · ${tabSub[i]}`,x+108,151,10,'#e6ecff','center','800',
+      'Verdana,sans-serif');
+    if(i===0){rr(c,x+52,158,118,4,2);c.fillStyle='#ffd97a';c.fill();}});
   CLASSES.forEach((cls,i)=>{
     const x=56+(i%6)*198,y=174+Math.floor(i/6)*112,w=186,h=104;
     panel(c,x,y,w,h,'#1a2038',`hsl(${cls.hue} 72% 62%)`);
     // portrait scene window: class-hue sky, eclipse, hills, hero.
     // Scene seed varies per class so neighbours never read identical.
-    const px=x+7,py=y+7,pw=64,ph=h-14;
+    const px=x+6,py=y+6,pw=72,ph=h-12;
     c.save();rr(c,px,py,pw,ph,8);c.clip();
     const sg=c.createLinearGradient(px,py,px,py+ph);
     sg.addColorStop(0,`hsl(${cls.hue} 84% 62%)`);
     sg.addColorStop(.55,`hsl(${(cls.hue+42)%360} 76% 46%)`);
     sg.addColorStop(1,`hsl(${cls.hue} 66% 28%)`);
     c.fillStyle=sg;c.fillRect(px,py,pw,ph);
+    schoolMotif(c,cls.school,px,py,pw,ph,i,cls.hue);
     const ex=px+pw-17-((i*13)%14),ey=py+17+((i*7)%9);
     const halo=c.createRadialGradient(ex,ey,2,ex,ey,34);
     halo.addColorStop(0,'rgba(255,236,180,.95)');
@@ -3234,29 +3326,48 @@ function drawCodexRaw(c,G,t){
     c.beginPath();c.ellipse(px+pw/2,py+ph-9,30,6.4,0,0,7);
     c.strokeStyle='rgba(216,180,254,.85)';c.lineWidth=1.7;c.stroke();
     drawUnit(c,{uid:i+1,side:'player',hue:cls.hue,sil:cls.sil},
-      px+pw/2,py+ph-8,.74,t,{shade:i%3===0});
+      px+pw/2,py+ph-7,.88,t,{shade:i%3===0});
     c.restore();
     rr(c,px,py,pw,ph,8);c.strokeStyle='#ffd97a';c.lineWidth=1.8;c.stroke();
     // name, school + synergy, stats with mini bars, ability medallions
-    const tx=x+78,tw2=w-86;
-    fitTxt(c,cls.name.toUpperCase(),tx+tw2/2,y+17,tw2,13.5,'#ffd97a');
-    txt(c,`◆ ${cls.school} synergy`,tx+tw2/2,y+33,10.5,'#cdbcf5',
+    const tx=x+84,tw2=w-90;
+    const abAll=ABILITIES.filter(a=>a.cls===cls.id);
+    const pwr=Math.round(cls.hp+cls.atk*4+cls.def*5+cls.spd*2+
+      cls.move*3+cls.range*4+abAll.reduce((s,a)=>s+a.power,0));
+    fitTxt(c,cls.name.toUpperCase(),tx+tw2/2,y+16,tw2,13.5,'#ffd97a');
+    txt(c,`◆ ${cls.school} · PWR ${pwr}`,tx+tw2/2,y+32,10.5,'#cdbcf5',
       'center','800','Verdana,sans-serif');
     const stats=[['HP',cls.hp,40],['ATK',cls.atk,20],['DEF',cls.def,10],
       ['SPD',cls.spd,14],['MOV',cls.move,7],['RNG',cls.range,5]];
     stats.forEach(([n,v,mx],j)=>{
-      const sx=tx+(j%3)*34,sy=y+44+Math.floor(j/3)*17;
-      txt(c,`${n} ${v}`,sx+15,sy,10,'#f0e8d2','center','900',
+      const sx=tx+(j%3)*32,sy=y+44+Math.floor(j/3)*17;
+      txt(c,`${n} ${v}`,sx+14,sy,9.5,'#f0e8d2','center','900',
         'Verdana,sans-serif');
-      rr(c,sx+2,sy+6,27,3.6,1.8);c.fillStyle='rgba(255,255,255,.16)';c.fill();
-      rr(c,sx+2,sy+6,27*Math.min(1,v/mx),3.6,1.8);
+      rr(c,sx+2,sy+6,25,3.6,1.8);c.fillStyle='rgba(255,255,255,.16)';c.fill();
+      rr(c,sx+2,sy+6,25*Math.min(1,v/mx),3.6,1.8);
       c.fillStyle=`hsl(${cls.hue} 90% 64%)`;c.fill();});
-    const ab=ABILITIES.filter(a=>a.cls===cls.id);
-    ab.forEach((a,j)=>abilityIcon(c,tx+13+j*26,y+90,10,a.kind,cls.hue));
-    txt(c,'×2◆',tx+tw2-9,y+90,10,'#d8b4fe','center','900',
+    // V31: medallions carry real ability power; best shade hit at right
+    const bestShade=Math.max(...abAll.filter(a=>['dmg','aoe','dot']
+      .includes(a.kind)).map(a=>a.power*2));
+    abAll.forEach((a,j)=>{const ax=tx+9+j*18.5;
+      abilityIcon(c,ax,y+86,8.6,a.kind,cls.hue);
+      txt(c,`${a.power}`,ax,y+98,8.5,'#ffe6b0','center','900',
+        'Verdana,sans-serif');});
+    txt(c,`×2 ${bestShade}`,tx+tw2-11,y+90,10.5,'#d8b4fe','center','900',
       'Verdana,sans-serif');});
-  txt(c,`4 RANKS EACH: RECRUIT → VETERAN → CHAMPION → LEGEND · 4 ABILITIES EACH · ${SPEC.terrains} TERRAINS`,
-    W/2,646,15,'#cdbcf5','center','800','Verdana,sans-serif');
+  // V31 rank strip: carved panel, four rank pips growing in size
+  panel(c,190,626,900,34,'#161c30','#c9a24d');
+  const rankNames=['RECRUIT','VETERAN','CHAMPION','LEGEND'];
+  rankNames.forEach((rn,k)=>{const rx=300+k*170;
+    for(let p=0;p<4;p++){c.beginPath();
+      c.arc(rx-58+p*11,643,p<=k?4.6:2.8,0,7);
+      c.fillStyle=p<=k?'#ffd97a':'rgba(255,240,200,.3)';c.fill();}
+    txt(c,rn,rx+16,643,13,k===3?'#ffd97a':'#e6ecff','center','900',
+      'Verdana,sans-serif');
+    if(k<3)txt(c,'›',rx+88,643,17,'#c9a24d','center','900',
+      'Verdana,sans-serif');});
+  txt(c,`4 ABILITIES EACH · ${SPEC.terrains} TERRAINS`,990,643,12.5,
+    '#cdbcf5','center','800','Verdana,sans-serif');
   specStrip(c);grain(c);
 }
 // Recruit: three big painted character cards standing in the war camp.
