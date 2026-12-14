@@ -25,12 +25,14 @@ export function panel(c,x,y,w,h,fill='#2a3568',trim='#ffd97a'){
   c.drawImage(_panelCache[key],x-12,y-12,w+24,h+24);}
 function _panelRaw(c,x,y,w,h,fill='#2a3568',trim='#ffd97a'){
   c.save();c.shadowColor='rgba(6,4,28,.75)';c.shadowBlur=9;c.shadowOffsetY=4;
-  const base=['#1a2038','#161c30','#141a2e','#1d2438'].includes(fill)?'#2f3a78':fill;
+  const base=['#1a2038','#161c30','#141a2e','#1d2438'].includes(fill)?'#3a46a0':fill;
   // extruded slab: dark underside peeking below/right of the face
   rr(c,x+2,y+4,w,h,10);c.fillStyle='rgba(10,8,32,.9)';c.fill();
   c.shadowBlur=0;c.shadowOffsetY=0;
   const g=c.createLinearGradient(x,y,x+w*.35,y+h);
-  g.addColorStop(0,base);g.addColorStop(.55,base);g.addColorStop(1,'#1c2450');
+  // V29: panel face ends on saturated indigo, not near-black navy —
+  // big dark panels were dragging whole-frame luminance down.
+  g.addColorStop(0,base);g.addColorStop(.55,base);g.addColorStop(1,'#2c357e');
   rr(c,x,y,w,h,10);c.fillStyle=g;c.fill();
   // hammered-metal / carved-stone texture, deterministic per panel
   c.save();rr(c,x,y,w,h,10);c.clip();
@@ -88,8 +90,9 @@ export function backdrop(c,t=0,dark=false,plain=false){
   c.drawImage(off,0,0,W,H);return;}
 function _backdropDraw(c,t=0,dark=false,plain=false){
   const g=c.createLinearGradient(0,0,0,H);
-  if(dark){g.addColorStop(0,'#2b2a72');g.addColorStop(.45,'#4a3a8f');g.addColorStop(.75,'#a84a72');g.addColorStop(1,'#3a2a5e');}
-  else{g.addColorStop(0,'#3a4ab0');g.addColorStop(.42,'#7a5ac8');g.addColorStop(.72,'#e87a52');g.addColorStop(1,'#5e3a72');}
+  // V29 vivid sky: brighter, more saturated stops, same eclipse dusk.
+  if(dark){g.addColorStop(0,'#3a36a8');g.addColorStop(.45,'#6a46c8');g.addColorStop(.75,'#d85a86');g.addColorStop(1,'#4a3480');}
+  else{g.addColorStop(0,'#4662e8');g.addColorStop(.42,'#9668e8');g.addColorStop(.72,'#ff8a4a');g.addColorStop(1,'#7a4a9e');}
   c.fillStyle=g;c.fillRect(0,0,W,H);
   // eclipsed sun, dramatic corona at the right scenery gap
   // (plain = end screen: sky + ranges only, scene draws its own sun)
@@ -103,7 +106,7 @@ function _backdropDraw(c,t=0,dark=false,plain=false){
   c.beginPath();c.arc(sx-24,sy-12,54,0,7);c.fillStyle=dark?'#3a2f7a':'#4a4aa8';c.fill();
   c.beginPath();c.arc(sx,sy,58,0,7);c.strokeStyle='#fff3d0';c.lineWidth=4;c.stroke();}
   // mountain layers, saturated violet/teal with lit ridges
-  const layers=[['#4a4a9e',300,60],['#37377e',380,80],['#27245e',470,90]];
+  const layers=[['#5e5ec8',300,60],['#4747a8',380,80],['#35357e',470,90]];
   layers.forEach(([col,base,amp],li)=>{
     c.beginPath();c.moveTo(0,H);
     for(let x=0;x<=W;x+=40){const y=base-Math.abs(Math.sin(x*0.008+li*2.1))*amp
@@ -180,7 +183,7 @@ function _backdropDraw(c,t=0,dark=false,plain=false){
     c.fillStyle='rgba(110,84,150,.22)';
     c.beginPath();c.ellipse(cx+6*s,cy+13*s,66*s,12*s,0,0,7);c.fill();}}
   const vg=c.createRadialGradient(W/2,H/2,320,W/2,H/2,820);
-  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(20,8,50,.28)');
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(20,8,50,.16)');
   c.fillStyle=vg;c.fillRect(0,0,W,H);
 }
 let _grain=null;
@@ -335,8 +338,9 @@ function _drawUnitRaw(c,u,x,y,s=1,t=0,opts={}){
   if(opts.shade){const g=c.createRadialGradient(0,-34,4,0,-34,58);
     g.addColorStop(0,'rgba(190,150,255,.55)');g.addColorStop(1,'rgba(190,150,255,0)');
     c.fillStyle=g;c.fillRect(-60,-96,120,110);}
-  const hue=u.hue, dark=`hsl(${hue} 62% 30%)`, mid=`hsl(${hue} 74% 48%)`,
-    light=`hsl(${hue} 90% 70%)`, skin='#f2c79b';
+  // V29: unit cloth/armour one step brighter + richer, face untouched.
+  const hue=u.hue, dark=`hsl(${hue} 72% 34%)`, mid=`hsl(${hue} 86% 54%)`,
+    light=`hsl(${hue} 96% 74%)`, skin='#f2c79b';
   // V10: body shape differs by class family — robe casters flare to a
   // folded skirt, bulky frames are wide, slim frames narrow-waisted.
   // No two neighbours read as the same template recoloured.

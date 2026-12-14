@@ -58,7 +58,7 @@ function cellSize(gy){
 export function specStrip(c,y=706){
   c.save();
   const g=c.createLinearGradient(0,y-14,0,y+14);
-  g.addColorStop(0,'#342a72');g.addColorStop(1,'#180f42');
+  g.addColorStop(0,'#4a38a8');g.addColorStop(1,'#281c66');
   c.fillStyle=g;c.fillRect(0,y-14,W,28);
   c.fillStyle='#ffd97a';c.fillRect(0,y-14,W,2);
   c.fillStyle='rgba(255,217,122,.45)';c.fillRect(0,y-11,W,1.2);
@@ -115,7 +115,7 @@ function slabBar(c,x,y,w,h,fillA,fillB){
   c.save();
   rr(c,x+2,y+4,w,h,10);c.fillStyle='rgba(8,6,28,.85)';c.fill();
   const g=c.createLinearGradient(x,y,x+w*.3,y+h);
-  g.addColorStop(0,fillA);g.addColorStop(.6,fillB);g.addColorStop(1,'#1c1448');
+  g.addColorStop(0,fillA);g.addColorStop(.6,fillB);g.addColorStop(1,'#2e2070');
   rr(c,x,y,w,h,10);c.fillStyle=g;c.fill();
   c.save();rr(c,x,y,w,h,10);c.clip();
   // diagonal shade-stripe weave, subtle and regular
@@ -136,7 +136,7 @@ function slabBar(c,x,y,w,h,fillA,fillB){
   c.restore();}
 // Twist banner: emblem + display text on a violet slab, chevron ends.
 function twistBanner(c,x,y,w,text,size=18){
-  slabBar(c,x,y,w,42,'#5e3a9e','#3a2470');
+  slabBar(c,x,y,w,42,'#7d4fd0','#4c309c');
   eclipseEmblem(c,x+30,y+21,13);
   eclipseEmblem(c,x+w-30,y+21,13);
   // fit display text between the emblems
@@ -149,8 +149,9 @@ function twistBanner(c,x,y,w,text,size=18){
 function topbar(c,G,label){
   c.save();
   const g=c.createLinearGradient(0,0,0,46);
-  g.addColorStop(0,'#342a72');g.addColorStop(.55,'#241c56');
-  g.addColorStop(1,'#180f42');
+  // V29 vivid topbar: saturated violet, not near-black.
+  g.addColorStop(0,'#4a38a8');g.addColorStop(.55,'#372a86');
+  g.addColorStop(1,'#281c66');
   c.fillStyle=g;c.fillRect(0,0,W,46);
   c.save();c.beginPath();c.rect(0,0,W,46);c.clip();
   c.strokeStyle='rgba(216,180,254,.10)';c.lineWidth=6;
@@ -393,7 +394,7 @@ function _titleMenu(c,G){
   // footer band 692-720: one quiet line (depth numbers already live
   // in the chips; the old spec strip duplicated them verbatim)
   const foot=c.createLinearGradient(0,692,0,720);
-  foot.addColorStop(0,'#241c56');foot.addColorStop(1,'#120c36');
+  foot.addColorStop(0,'#372a86');foot.addColorStop(1,'#20165c');
   c.fillStyle=foot;c.fillRect(0,692,W,28);
   c.fillStyle='#ffd97a';c.fillRect(0,692,W,2);
   eclipseEmblem(c,26,706,10);eclipseEmblem(c,W-26,706,10);
@@ -412,7 +413,7 @@ function _hero(c,id,x,y,s,t,opts={}){
 // Shelf 588-692 · menu 596-652 · controls 660-687 · footer 692-720.
 // Every element ends inside its zone; gaps are 8/12/16px throughout.
 function _titleBaseA(c,G){
-  _titleSky(c,'#23205e','#4a2f86','#c85a72','#2c1e52');
+  _titleSky(c,'#34309e','#6a42c8','#f06a86','#44307e');
   _eclipse(c,928,188,116,'#3a2a72');
   // distant ranges behind the hero/island stage only (base below the
   // chips, peaks clear of every text zone)
@@ -444,7 +445,7 @@ function _titleBaseA(c,G){
     '900','Verdana,sans-serif');
   _titleChips(c,48,288,'left',3);}
 function _titleBaseB(c,G){
-  _titleSky(c,'#2b2a72','#5e3a9e','#e87a52','#3a2a5e');
+  _titleSky(c,'#3d3ab0','#7d4fd0','#ff8a4a','#523a8a');
   _eclipse(c,640,318,168,'#3a2a72');
   for(const[col,base,amp]of[['#4a4a9e',420,58],['#33336e',500,80]]){
     c.beginPath();c.moveTo(0,H);
@@ -468,7 +469,7 @@ function _titleBaseB(c,G){
     640,209,16.5,'#f3e9ff','center','800','Verdana,sans-serif');
   _titleChips(c,640,242,'center');}
 function _titleBaseC(c,G){
-  _titleSky(c,'#2b2a72','#5e3a9e','#c85a72','#2c1e52');
+  _titleSky(c,'#3d3ab0','#7d4fd0','#f06a86','#44307e');
   _eclipse(c,930,270,150,'#3a2a72');
   _island(c,920,500,620,true);
   _island(c,1240,300,190,false);
@@ -783,7 +784,7 @@ function _drawTitleBase(c,G){
 }
 function turnOrder(c,G,t){
   const st=G.battle;
-  slabBar(c,716,54,548,42,'#342a72','#241c56');
+  slabBar(c,716,54,548,42,'#4a38a8','#372a86');
   txt(c,'TURN',737,68,10,'#ffd97a','center','900','Verdana,sans-serif');
   txt(c,'ORDER',737,84,10,'#cdbcf5','center','900','Verdana,sans-serif');
   c.fillStyle='rgba(255,217,122,.6)';c.fillRect(756,62,2,26);
@@ -1500,13 +1501,13 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   for(let i=0;i<7;i++){const mx=x+8+rnd()*(cw-16),my=ty+6+rnd()*(ch-12),
       mr=13+rnd()*22,lit=rnd()<.55;
     const mg=c.createRadialGradient(mx,my,1,mx,my,mr);
-    mg.addColorStop(0,lit?'rgba(255,248,215,.20)':'rgba(10,18,16,.20)');
+    mg.addColorStop(0,lit?'rgba(255,248,215,.24)':'rgba(10,18,16,.13)');
     mg.addColorStop(1,'rgba(0,0,0,0)');
     c.fillStyle=mg;c.beginPath();c.ellipse(mx,my,mr,mr*.55,0,0,7);c.fill();}
   tilePattern(c,x,ty,cw,ch,ter,rnd);
   // V28 sun pool upper-right + contact shade lower-left on every top
   const sp=c.createRadialGradient(x+cw*.78,ty+ch*.22,2,x+cw*.78,ty+ch*.22,cw*.62);
-  sp.addColorStop(0,'rgba(255,244,205,.22)');sp.addColorStop(1,'rgba(255,244,205,0)');
+  sp.addColorStop(0,'rgba(255,244,205,.28)');sp.addColorStop(1,'rgba(255,244,205,0)');
   c.fillStyle=sp;c.fillRect(x,ty,cw,ch);
   const cs=c.createLinearGradient(x,ty+ch*.55,x+cw*.3,ty+ch);
   cs.addColorStop(0,'rgba(8,14,18,0)');cs.addColorStop(1,'rgba(8,14,18,.24)');
@@ -1523,7 +1524,9 @@ function _squareTileRaw(c,gx,gy,terrain,shade,highlight){
   c.moveTo(x+cw-2.4,ty+3);c.lineTo(x+cw-SH-2.4,ty+ch-3);c.stroke();
   // V14: thinner shade wash — band reads by border+wash, tile texture
   // underneath stays crisp instead of milky (burik).
-  if(shade){c.fillStyle='rgba(109,40,217,.38)';c.fillRect(x,ty,cw,ch);
+  // V29: shade wash thinner + purer violet so band tiles keep their
+  // terrain chroma instead of going milky-dark.
+  if(shade){c.fillStyle='rgba(124,58,237,.30)';c.fillRect(x,ty,cw,ch);
     const sg=c.createLinearGradient(x,ty,x+cw,ty+ch);
     sg.addColorStop(0,'rgba(216,180,254,.16)');sg.addColorStop(1,'rgba(88,28,180,.06)');
     c.fillStyle=sg;c.fillRect(x,ty,cw,ch);}
@@ -2728,9 +2731,9 @@ export function drawMap(c,G,t){
   // V20 depth grade: warm light from the top, cool foreground falloff
   // at the world lip so the landmass sits in space, not on a poster
   const grade=c.createLinearGradient(0,104,0,552);
-  grade.addColorStop(0,'rgba(255,232,180,.14)');
+  grade.addColorStop(0,'rgba(255,232,180,.18)');
   grade.addColorStop(.45,'rgba(255,232,180,0)');
-  grade.addColorStop(1,'rgba(16,10,44,.34)');
+  grade.addColorStop(1,'rgba(16,10,44,.20)');
   c.fillStyle=grade;c.fillRect(0,104,W,448);
   for(let i=0;i<7;i++){const cx=((i*263+t*16)%1420)-70,cy=152+(i%3)*36;
     c.fillStyle='rgba(255,244,230,.36)';
@@ -2761,15 +2764,15 @@ function drawMapRaw(c,G,t){
   backdrop(c,t,true);topbar(c,G,'CAMPAIGN MAP');
   twistBanner(c,16,54,796,
     '24 BATTLES · 3 ACTS · THE ECLIPSE THRONE ENDS THE RUN',18);
-  slabBar(c,828,54,436,42,'#342a72','#241c56');
+  slabBar(c,828,54,436,42,'#4a38a8','#372a86');
   txt(c,'⚔ BATTLE · ★ ELITE · ? OMEN · ♛ BOSS',1046,76,15,'#ffe6b0',
     'center','900','Verdana,sans-serif');
   // ---- the world, edge to edge ----
   c.save();c.beginPath();c.rect(0,104,W,448);c.clip();
   const biomes=[
-    {x1:452,top:'#7ac74e',mid:'#4e9e4a',bot:'#2e6e44',name:'ACT I · THE VALE OF EMBERS',nc:'#fff3d0'},
-    {x1:876,top:'#4ab8d8',mid:'#2e7ab8',bot:'#1e4a86',name:'ACT II · THE DROWNED STAIR',nc:'#e2f4ff'},
-    {x1:1280,top:'#8a5ac8',mid:'#5e3a9e',bot:'#38245e',name:'ACT III · THE ECLIPSE THRONE',nc:'#f3e9ff'}];
+    {x1:452,top:'#8ee05e',mid:'#5cbc52',bot:'#38824e',name:'ACT I · THE VALE OF EMBERS',nc:'#fff3d0'},
+    {x1:876,top:'#5accee',mid:'#3690d8',bot:'#2662a8',name:'ACT II · THE DROWNED STAIR',nc:'#e2f4ff'},
+    {x1:1280,top:'#a870e8',mid:'#7d4fd0',bot:'#4c309c',name:'ACT III · THE ECLIPSE THRONE',nc:'#f3e9ff'}];
   let bx=0;
   for(const b of biomes){
     const g=c.createLinearGradient(0,104,0,552);
