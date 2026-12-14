@@ -172,7 +172,8 @@ export function assignIntents(st){
     const t=targets.sort((a,b)=>dist(u,a)-dist(u,b))[0];
     const ab=ABILITIES.find(a=>a.cls===u.cls&&a.tier===0);
     const f=forecast(st,u,t,ab);
-    u.intent={target:t.uid,dmg:f.dmg,shade:f.shade,kill:f.kill};}
+    u.intent={target:t.uid,targetName:t.name,ability:ab.name,
+      dmg:f.dmg,shade:f.shade,kill:f.kill};}
 }
 export function currentUnit(st){
   while(st.turnIdx<st.order.length){

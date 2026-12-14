@@ -14,7 +14,7 @@ const qs=new URLSearchParams(location.search);
 const G={seed:+(qs.get('seed')||7),scene:'title',gold:180,relics:[],squad:['knight','ranger','pyro','cleric','rogue'],
   ranks:[0,0,0,0,0],battleIdx:0,battlesWon:0,totalShadeKills:0,campaignWon:false,score:0,
   battle:null,selected:null,target:null,ability:null,plan:'',plan2:'',draft:[],nodes:campaignMap(7),
-  muted:false,fxUnit:{},particles:[],floaters:[],shake:0,animating:false,
+  muted:false,fxUnit:{},particles:[],floaters:[],shake:0,animating:false,log:[],
   comp:qs.get('comp')||'arena',bg:qs.get('bg')||'horizon'};
 window.__game=G;window.__audio=AudioSys;
 function startBattle(idx){
@@ -39,6 +39,10 @@ function ring(x,y,col,maxR=64){G.rings.push({x,y,col,r:8,maxR,life:1});}
 function slash(x,y,col){G.slashes.push({x,y,col,life:1,rot:-.9+Math.random()*.5});}
 function playEvents(ev){
   for(const e of ev){const[x,y]=iso(e.unit.x,e.unit.y);
+    if(e.type==='hit')G.log.push(`R${G.battle.round}: ${e.from?e.from.name:'?'} → ${e.unit.name} ${e.shade?'SHADE ':''}HIT ${e.amt}${e.crit?' CRIT':''}`);
+    if(e.type==='death')G.log.push(`R${G.battle.round}: ${e.unit.name} FALLEN`);
+    if(e.type==='heal')G.log.push(`R${G.battle.round}: ${e.unit.name} +${e.amt} HP`);
+    if(G.log.length>6)G.log.splice(0,G.log.length-6);
     if(e.type==='hit'){G.fxUnit[e.unit.uid]={dx:10,dy:0,flash:6};
       burst(x,y-46,e.shade?'#b79aff':'#ffb35c',e.shade?64:34,e.shade?4.8:3.2);
       slash(x,y-52,e.shade?'#d9c6ff':'#ffe6b0');if(e.shade)slash(x,y-44,'#b79aff');
@@ -185,6 +189,8 @@ function stage(shot){
   const _f=forecast(st,G.selected,G.target,G.ability);
   G.plan=`Shadow Flurry → ${_f.dmg} DMG${_f.kill?' · TARGET FALLS':' · HP '+G.target.hp+' → '+(G.target.hp-_f.dmg)}`;
   G.plan2='Shade ×2 active. Shadow slides next round.';
+  G.log=[`R3: Shade Rogue holds the shadow band`,
+    `R3: ${E[0].name} intent locked — watch the forecast`];
   G.scene='battle';}
 import('./state.js').then(m=>{window.__state=m;
   if(qs.get('shot')){stage(qs.get('shot'));
