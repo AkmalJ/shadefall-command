@@ -84,6 +84,9 @@ function doAbility(){
   else{if(!G.target)return;
     if(Math.abs(sel.x-G.target.x)+Math.abs(sel.y-G.target.y)>sel.range){
       floater(540,470,'OUT OF RANGE — MOVE CLOSER','#ff9a8a',19);AudioSys.sfx('select');return;}
+    // V15 attacker lunge toward the target, decays back to anchor
+    G.fxUnit[sel.uid]={dx:Math.sign(G.target.x-sel.x)*16||10,
+      dy:Math.sign(G.target.y-sel.y)*5,flash:0};
     AudioSys.sfx('play');playEvents(applyAbility(st,sel,G.target,G.ability));}
   endTurn(st);afterAction();}
 function tileAt(mx,my){
@@ -201,6 +204,10 @@ function loop(now){
   G.particles=G.particles.filter(p=>p.life>0);
   for(const p of G.particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.life-=.022;
     c.globalAlpha=Math.max(0,p.life);c.fillStyle=p.col;
+    // motion streak behind each particle (movement reads in video)
+    c.strokeStyle=p.col;c.lineWidth=p.r*.9;c.lineCap='round';
+    c.beginPath();c.moveTo(p.x-p.vx*2.6,p.y-p.vy*2.6);
+    c.lineTo(p.x,p.y);c.stroke();
     c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fill();}
   c.globalAlpha=1;
   G.rings=(G.rings||[]).filter(r=>r.life>0);
@@ -223,7 +230,7 @@ function loop(now){
     c.fillStyle='rgba(0,0,0,.7)';c.fillText(f.s,f.x+2,f.y+2);
     c.fillStyle=f.col;c.fillText(f.s,f.x,f.y);}
   c.globalAlpha=1;c.restore();
-  for(const k in G.fxUnit){const f=G.fxUnit[k];f.dx*=.8;if(f.flash>0)f.flash--;}
+  for(const k in G.fxUnit){const f=G.fxUnit[k];f.dx*=.8;f.dy*=.8;if(f.flash>0)f.flash--;}
   frames++;if(now-fpsT>1000){window.__fps=Math.round(frames*1000/(now-fpsT));
     frames=0;fpsT=now;}
   requestAnimationFrame(loop);}
