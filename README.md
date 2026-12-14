@@ -1,8 +1,8 @@
 # SHADEFALL COMMAND
 
-[![make.fun](https://make.fun/badge.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600)
-[![play](https://make.fun/badge-play.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600)
-[![license](https://make.fun/badge-license.svg)](./LICENSE)
+[![make.fun · best-turn-based-tactics-game-20261213-1600](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
+[![rank](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/AkmalJ/shadefall-command/rank.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
+[![reward](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/AkmalJ/shadefall-command/reward.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
 
 **Strike from the moving shadow ×2 — 96 unit forms, 96 abilities, 96 foes,
 12 bosses, 24 battles, 96 relics, 16 terrains.**
